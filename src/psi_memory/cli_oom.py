@@ -43,3 +43,26 @@ def main_feasibility(argv: list[str] | None = None) -> int:
     print(f"\nGate: {'PASS' if report['gate']['passed'] else 'FAIL'}  "
           f"report: {args.report}")
     return 0 if report["gate"]["passed"] else 1
+
+
+def main_build_oom_dataset(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="psi-build-oom-dataset",
+        description="Build an OOM-labeled window dataset from v2 application runs.",
+    )
+    parser.add_argument("--raw-dir", type=Path, action="append", required=True,
+                        help="raw run directory (repeatable)")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--config", type=Path, default=Path("configs/dataset_oom.yaml"))
+    parser.add_argument("--apps", nargs="*", help="restrict to these apps")
+    args = parser.parse_args(argv)
+    setup_logging()
+
+    import yaml
+
+    from psi_memory.dataset.oom_builder import build_oom_dataset
+
+    config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    if args.apps:
+        config["apps"] = args.apps
+    return 0 if build_oom_dataset(args.raw_dir, args.out, config) else 1
