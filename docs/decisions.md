@@ -242,3 +242,65 @@ so every number in the trade-off curves is traceable to a logged decision.
 Headroom for Senpai-style sessions is measured against memory.high (its
 control target); other modes against memory.max. Margin-sensitive modes run
 once per margin to produce curves, not single points (spec requirement).
+
+## D27 — v2 pivot: predict OOM events, not peak usage (2026-12-01)
+
+**Why.** The peak-usage label saturates at the limit (D24) and PSI showed no
+offline benefit. A re-audit of the 22 closed-loop decision logs showed the
+with-PSI sessions received PSI = 0.00 at every step, so the v1 closed-loop
+"PSI is safer" result was a model-fit difference, not PSI information, and
+the "collisions" were `memory.events:max` reclaim events. The v1 claim is
+downgraded to inconclusive in README/final report.
+
+**Decision.** The v2 question is whether PSI, on top of strong conventional
+cgroup metrics, improves early prediction of *actual* container OOM kills in
+real applications (Redis, PostgreSQL), and whether such predictions can
+prevent OOMs without excessive memory. Protocol fixed in
+`docs/PREREGISTRATION.md` before data collection. v1 code stays; the
+regression study becomes a negative-result chapter.
+
+## D28 — Main experiments on native Linux in a Lima VM
+
+Docker Desktop's VM fixes swap/RAM, runs a vendor kernel, and the 1 Hz
+sampler demonstrably missed an OOM counter increment (calibration report:
+`events at t=[]`). v2 runs on an Ubuntu 26.04 LTS VM (Lima, Apple
+Virtualization, arm64, kernel 7.0, 10 vCPU, 24 GiB, 8 GiB swap file) with
+Docker Engine, cgroup v2 and the **systemd** cgroup driver, so container
+cgroups live at `system.slice/docker-<id>.scope` (`probe.cgroup_relpath`).
+No userspace PSI killer (systemd-oomd, earlyoom) may run — it would kill on
+PSI itself; `psi-validate-env` now fails if one does. Host facts are
+recorded by `scripts/record_host_env.sh`.
+
+## D29 — OOM event evidence and attribution
+
+An OOM label needs kernel evidence, not high usage. Three independent
+channels: (1) the sampler polls `memory.events` and `memory.events.local`
+at 10 Hz and emits an `event` record on any counter change; (2) `docker
+events` (`oom`, `die`); (3) the kernel log (`oom-kill:constraint=...,
+oom_memcg=...` lines). An event is **confirmed** when >= 2 channels agree
+within 2 s, and classified as memcg_target (target's `oom` and `oom_kill`
+grew; kernel `constraint=CONSTRAINT_MEMCG` with the target's memcg),
+memcg_parent, global (`CONSTRAINT_NONE` — invalidates the run), app_oom
+(application-reported allocation failure, no cgroup counter change), or
+crash. `memory.events:max` is never treated as OOM. The application runs
+under a small PID-1 supervisor so the cgroup survives the victim's death and
+the final counters remain readable.
+
+## D30 — Feature groups U / C / C+P / P (revises D15)
+
+D15 kept reclaim counters out of the no-PSI group, which makes the
+comparator weaker than a real operator's toolbox. v2 uses: U (usage-only),
+C (U + `memory.events` max/high deltas + memory.stat reclaim counters
+pgscan/pgsteal/workingset_refault/pgmajfault), C+P (C + PSI), P (PSI + limit
++ ratio). The primary comparison is C vs C+P. `memory.events` `oom`,
+`oom_kill`, `oom_group_kill`, and load-generator outputs are forbidden as
+features (they are, or leak, the label); a unit test enforces this.
+
+## D31 — Grouped splits by configuration cell; held-out limit
+
+Repeats of one configuration (app, scenario, limit, swap, app config) are
+near-duplicates. v2 splits assign whole configuration cells — all repeats
+together — to train/val/test, stratified by app x scenario, over K = 5
+partitions. Runs at the 768 MiB limit are never trained on (cross-limit
+evaluation only). The run-level leakage check (`validate_assignment`) is
+reused unchanged.
