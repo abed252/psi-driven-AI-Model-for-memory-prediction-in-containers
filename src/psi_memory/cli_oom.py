@@ -36,8 +36,9 @@ def main_feasibility(argv: list[str] | None = None) -> int:
           f"{'psi_max':>7} {'max_s':>5} victim")
     for run in report["runs"]:
         tto = run["time_to_oom_s"]
+        tto_text = "-" if tto is None else str(round(tto))
         print(f"{run['scenario']:<12} {run['memory_limit'] + '/' + run['memory_swap']:<11} "
-              f"{run['observed_class']:<9} {tto if tto is None else round(tto):>7} "
+              f"{run['observed_class']:<9} {tto_text:>7} "
               f"{run['peak_psi_some_avg10']:>7.2f} {run['seconds_with_max_growth']:>5} "
               f"{run['victim_first']}")
     print(f"\nGate: {'PASS' if report['gate']['passed'] else 'FAIL'}  "
