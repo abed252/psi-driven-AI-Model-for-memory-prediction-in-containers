@@ -47,7 +47,7 @@ def test_batch_continues_past_failing_run(monkeypatch, tmp_path):
              for i in range(3)]
     executed = []
 
-    def fake_execute_run(spec, data_dir, image, validation_id):
+    def fake_execute_run(spec, data_dir, image, validation_id, **kwargs):
         executed.append(spec.seed)
         if spec.seed == 1:
             raise subprocess.TimeoutExpired(cmd=["docker"], timeout=120)
@@ -60,3 +60,28 @@ def test_batch_continues_past_failing_run(monkeypatch, tmp_path):
     assert executed == [0, 1, 2]          # run 1 failed, 2 still executed
     assert [m["run_id"] for m in metas] == ["r0", "r2"]
     assert list(tmp_path.glob("batch_*.json"))  # manifest still written
+
+
+def test_batch_resumes_and_skips_finished_runs(monkeypatch, tmp_path):
+    from psi_memory.workloads.config import BatchConfig, RunSpec
+
+    specs = [RunSpec(workload="steady", seed=i, duration_s=1, interval_s=1,
+                     memory_limit="64m", memory_swap="128m", memory_high=None,
+                     repeat_index=i)
+             for i in range(3)]
+    executed = []
+
+    def fake_execute_run(spec, data_dir, image, validation_id, **kwargs):
+        executed.append(spec.seed)
+        if spec.seed == 2 and len(executed) == 3:
+            raise RuntimeError("transient")
+        return {"run_id": f"r{spec.seed}"}
+
+    monkeypatch.setattr(runner, "execute_run", fake_execute_run)
+    monkeypatch.setattr(runner, "latest_validation_id", lambda: "test")
+    config = BatchConfig(base_seed=1, interval_s=1.0, image="img", runs=specs,
+                         name="resume")
+    runner.execute_batch(config, tmp_path)
+    assert executed == [0, 1, 2]
+    runner.execute_batch(config, tmp_path)   # only the failed run is retried
+    assert executed == [0, 1, 2, 2]
