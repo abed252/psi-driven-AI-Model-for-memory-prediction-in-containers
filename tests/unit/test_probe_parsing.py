@@ -2,7 +2,7 @@
 
 import pytest
 
-from psi_memory.environment.probe import _parse_probe_output
+from psi_memory.environment.probe import _parse_probe_output, cgroup_relpath
 
 GOOD_OUTPUT = """SAMPLE 100.25
 3588096
@@ -34,3 +34,11 @@ def test_timestamps_monotonic_in_fixture():
 def test_rejects_truncated_block():
     with pytest.raises(ValueError):
         _parse_probe_output("SAMPLE 100.0\n3588096\nEND\n")
+
+
+@pytest.mark.parametrize("driver, expected", [
+    ("cgroupfs", "docker/abc123"),
+    ("systemd", "system.slice/docker-abc123.scope"),
+])
+def test_cgroup_relpath_per_driver(driver, expected):
+    assert cgroup_relpath("abc123", driver) == expected

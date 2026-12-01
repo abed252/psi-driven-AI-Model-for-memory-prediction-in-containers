@@ -15,6 +15,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from psi_memory.environment.docker_cli import run_docker
+from psi_memory.environment.probe import cgroup_relpath
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ def sampler_command(
         "--privileged", "--cgroupns=host",
         "-v", "/sys/fs/cgroup:/host/cgroup:ro",
         image, "python", "/app/sampler.py",
-        "--cgroup-dir", f"/host/cgroup/docker/{target_container_id}",
+        "--cgroup-dir", f"/host/cgroup/{cgroup_relpath(target_container_id)}",
         "--interval-s", str(interval_s),
         "--max-samples", str(max_samples),
     ]

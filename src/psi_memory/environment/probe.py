@@ -16,6 +16,7 @@ Two access paths were validated on this machine (see docs/decisions.md):
 
 from __future__ import annotations
 
+import functools
 import time
 import uuid
 from dataclasses import dataclass
@@ -62,6 +63,23 @@ def container_id(name: str) -> str:
     return run_docker("inspect", "-f", "{{.Id}}", name).stdout.strip()
 
 
+@functools.cache
+def cgroup_driver() -> str:
+    return run_docker("info", "--format", "{{.CgroupDriver}}").stdout.strip()
+
+
+def cgroup_relpath(cid: str, driver: str | None = None) -> str:
+    """A container's cgroup directory relative to the cgroup v2 root.
+
+    cgroupfs (Docker Desktop) nests containers under docker/<id>; the
+    systemd driver (native Docker Engine) uses system.slice/docker-<id>.scope.
+    """
+    driver = driver or cgroup_driver()
+    if driver == "systemd":
+        return f"system.slice/docker-{cid}.scope"
+    return f"docker/{cid}"
+
+
 def exec_read_files(name: str, files: list[str] | None = None) -> dict[str, str | None]:
     """Read cgroup files from inside the target container (path 1).
 
@@ -88,7 +106,7 @@ def sidecar_sample(
     """
     cid = container_id(target_name)
     script = (
-        f'D=/host/cgroup/docker/{cid}; '
+        f'D=/host/cgroup/{cgroup_relpath(cid)}; '
         f'i=0; while [ $i -lt {num_samples} ]; do '
         f'echo "SAMPLE $(cut -d\' \' -f1 /proc/uptime)"; '
         f'cat "$D/memory.current" "$D/memory.pressure"; '
@@ -145,7 +163,7 @@ def sidecar_write_memory_high(target_name: str, value: str) -> None:
         "run", "--rm", "--privileged", "--cgroupns=host",
         "-v", "/sys/fs/cgroup:/host/cgroup",
         PROBE_IMAGE, "sh", "-c",
-        f'echo {value} > /host/cgroup/docker/{cid}/memory.high',
+        f'echo {value} > /host/cgroup/{cgroup_relpath(cid)}/memory.high',
     )
 
 
