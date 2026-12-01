@@ -347,3 +347,12 @@ peaks at 0.0-0.54 % with < 0.4 s of total stall. Swap is fast on this host's
 virtual disk and the working set is mostly cold. This is recorded before
 any model is trained because it predicts that conventional features
 (swap fill, headroom) will carry most of the signal for this mechanism.
+
+## D36 — Cluster bootstrap over unique runs
+
+With grouped partitions, the same run appears in the test split of several
+partitions (and in every seed). Pooling replicate counts as independent rows
+would count each event several times and shrink the confidence intervals.
+The paired bootstrap therefore resamples *unique runs*; a resampled run
+brings all of its (partition, seed) counts for both feature sets. This is
+the pre-registered "paired bootstrap over test runs", made explicit.

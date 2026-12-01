@@ -183,16 +183,21 @@ def paired_bootstrap(counts_a: list[list[RunCounts]], counts_b: list[list[RunCou
     """Delta = recall(B) - recall(A) and FA/h(B) - FA/h(A), paired by run.
 
     counts_x[k] holds the per-run counts of replicate k (partition x seed) for
-    model x; A and B must list the same runs in the same order. Runs are
-    resampled within each replicate (stratified bootstrap), sums pooled.
+    model x; A and B must list the same runs in the same order. The same run
+    is usually evaluated in several replicates (grouped partitions overlap),
+    so this is a *cluster* bootstrap over unique runs: a resampled run
+    contributes all of its replicate counts, and replicates never count as
+    independent evidence.
     """
     rng = np.random.default_rng(seed)
-    arrays = []
+    per_run: dict[str, np.ndarray] = {}
     for rep_a, rep_b in zip(counts_a, counts_b):
         assert [c.run_id for c in rep_a] == [c.run_id for c in rep_b]
-        arrays.append(np.array([[a.events, a.detected, a.false_alarms, a.hours,
-                                 b.detected, b.false_alarms] for a, b in zip(rep_a, rep_b)],
-                               dtype=float))
+        for a, b in zip(rep_a, rep_b):
+            row = np.array([a.events, a.detected, a.false_alarms, a.hours,
+                            b.detected, b.false_alarms], dtype=float)
+            per_run[a.run_id] = per_run.get(a.run_id, 0) + row
+    rows_all = np.array(list(per_run.values())) if per_run else np.zeros((0, 6))
 
     def stats(rows: np.ndarray) -> tuple[float, float]:
         ev, det_a, fa_a, hrs, det_b, fa_b = rows.sum(axis=0)
@@ -200,11 +205,10 @@ def paired_bootstrap(counts_a: list[list[RunCounts]], counts_b: list[list[RunCou
         d_fa = (fa_b - fa_a) / hrs if hrs else np.nan
         return d_recall, d_fa
 
-    point = stats(np.concatenate(arrays))
+    point = stats(rows_all)
     samples = []
     for _ in range(n_boot):
-        rows = np.concatenate([a[rng.integers(0, len(a), len(a))] for a in arrays if len(a)])
-        samples.append(stats(rows))
+        samples.append(stats(rows_all[rng.integers(0, len(rows_all), len(rows_all))]))
     samples = np.array(samples)
     lo, hi = 100 * alpha / 2, 100 * (1 - alpha / 2)
     return {
@@ -214,7 +218,8 @@ def paired_bootstrap(counts_a: list[list[RunCounts]], counts_b: list[list[RunCou
         "delta_fa_per_h": float(point[1]),
         "delta_fa_per_h_ci": [float(np.nanpercentile(samples[:, 1], lo)),
                               float(np.nanpercentile(samples[:, 1], hi))],
-        "n_boot": n_boot,
+        "n_boot": n_boot, "n_runs": len(rows_all),
+        "n_events_unique_runs": int(sum(1 for r in rows_all if r[0] > 0)),
     }
 
 

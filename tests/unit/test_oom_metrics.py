@@ -87,6 +87,18 @@ def test_paired_bootstrap_identical_models_give_zero():
     assert m.verdict(result["delta_recall_ci"]) == "no evidence of benefit"
 
 
+def test_bootstrap_clusters_runs_repeated_across_replicates():
+    # The same 6 runs in 5 replicates must count as 6 clusters, not 30 rows.
+    a = [m.RunCounts(f"r{i}", 1, i % 2, 0, 0.1, [], 0) for i in range(6)]
+    b = [m.RunCounts(f"r{i}", 1, 1, 0, 0.1, [10.0], 0) for i in range(6)]
+    result = m.paired_bootstrap([a] * 5, [b] * 5, n_boot=300)
+    assert result["n_runs"] == 6
+    single = m.paired_bootstrap([a], [b], n_boot=300)
+    assert result["delta_recall"] == single["delta_recall"] == 0.5
+    width = np.diff(result["delta_recall_ci"])[0]
+    assert width == pytest.approx(np.diff(single["delta_recall_ci"])[0], abs=0.15)
+
+
 def test_paired_bootstrap_detects_clear_improvement():
     a = [m.RunCounts(f"r{i}", 1, 0, 0, 0.1, [], 0) for i in range(30)]
     b = [m.RunCounts(f"r{i}", 1, 1, 0, 0.1, [10.0], 0) for i in range(30)]
