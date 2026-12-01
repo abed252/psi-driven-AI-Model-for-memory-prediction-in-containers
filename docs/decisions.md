@@ -440,3 +440,15 @@ labeled post-hoc wherever reported: (1) event recall at FA budgets of
 with paired cluster-bootstrap Delta-recall at each budget; (2) window-level
 Delta PR-AUC (C+P - C) with a cluster bootstrap over runs. The primary
 endpoint and its decision rule are unchanged.
+
+## D40 — Disk-full incident: 19 PostgreSQL runs discarded and re-collected
+
+The postgres image declares a data VOLUME; containers were removed with
+`docker rm -f` (no `-v`), so every run left an anonymous volume behind until
+the VM's 80 GB disk filled at ~23:37 on 2026-12-01. Ten runs failed to start
+("No space left on device" in initdb) and nine completed runs had WAL write
+failures in their logs. All 19 were moved to `data/raw/_discarded/disk_full/`
+and removed from the resume progress files; the batches were resumed to
+re-collect them. Fixes: containers are now removed with `-v`, and the
+runner skips any run when less than 5 GiB is free. No Redis run was
+affected (no "No space left" in any Redis log).

@@ -176,7 +176,7 @@ def run_comparison(
                 with open(index_path, "a", encoding="utf-8") as index:
                     index.write(json.dumps(record) + "\n")
             finally:
-                run_docker("rm", "-f", container, check=False)
+                run_docker("rm", "-f", "-v", container, check=False)
 
     report = {"experiment": "closed_loop_comparison",
               "margins": margins,

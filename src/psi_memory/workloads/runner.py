@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import subprocess
 import threading
 import time
@@ -38,6 +39,7 @@ log = logging.getLogger(__name__)
 RUN_TIMEOUT_GRACE_S = 45  # extra wall time beyond duration_s before force-stop
 KEEPALIVE_S = 3           # cgroup lifetime after the main process exits
 APP_READY_TIMEOUT_S = 90
+MIN_FREE_DISK_GB = 5.0
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -87,7 +89,7 @@ def _force_remove(container_name: str, stop_first: bool = False) -> None:
             if stop_first:
                 run_docker("stop", "-t", "5", container_name, check=False,
                            timeout=60)
-            run_docker("rm", "-f", container_name, check=False, timeout=60)
+            run_docker("rm", "-f", "-v", container_name, check=False, timeout=60)
             return
         except subprocess.TimeoutExpired:
             log.warning("docker stop/rm stalled for %s (attempt %d)",
@@ -350,6 +352,12 @@ def execute_batch(config: BatchConfig, data_dir: Path = Path("data/raw")) -> lis
     metas: list[dict] = []
 
     def run_one(spec: RunSpec) -> dict | None:
+        free_gb = shutil.disk_usage(data_dir).free / 2**30
+        if free_gb < MIN_FREE_DISK_GB:
+            # A full disk corrupts runs silently (PostgreSQL WAL, RDB files).
+            log.error("only %.1f GiB free; skipping run (entry=%d repeat=%d)",
+                      free_gb, spec.entry_index, spec.repeat_index)
+            return None
         try:
             meta = execute_run(spec, data_dir, config.image, validation_id,
                                loadgen_image=config.loadgen_image,
