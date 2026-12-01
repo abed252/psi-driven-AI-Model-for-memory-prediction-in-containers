@@ -40,6 +40,7 @@ runs:
     prefill_mib: 230
     write_mib_per_s: 25.6
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 2
   memory_limit: 256m
   memory_swap: 256m
@@ -99,6 +100,7 @@ runs:
     prefill_mib: 230
     write_mib_per_s: 25.6
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 2
   memory_limit: 256m
   memory_swap: 512m
@@ -158,6 +160,7 @@ runs:
     prefill_mib: 461
     write_mib_per_s: 51.2
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 2
   memory_limit: 512m
   memory_swap: 512m
@@ -217,6 +220,7 @@ runs:
     prefill_mib: 461
     write_mib_per_s: 51.2
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 2
   memory_limit: 512m
   memory_swap: 1024m
@@ -276,6 +280,7 @@ runs:
     prefill_mib: 922
     write_mib_per_s: 102.4
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 2
   memory_limit: 1024m
   memory_swap: 1024m
@@ -335,6 +340,7 @@ runs:
     prefill_mib: 922
     write_mib_per_s: 102.4
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 2
   memory_limit: 1024m
   memory_swap: 2048m

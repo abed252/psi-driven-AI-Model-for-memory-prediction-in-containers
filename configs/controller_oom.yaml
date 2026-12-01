@@ -41,5 +41,5 @@ scenarios:
     memory_limit: 768m
     memory_swap: 768m
     app_config: {shared_buffers: 96MB, max_connections: 100}
-    load: {work_mem_mb: 384, sort_rows: 1797558, max_clients: 8, ramp_s: 20,
+    load: {work_mem_mb: 384, sort_rows: 644245, max_clients: 12, ramp_s: 25,
            recovery_wait_s: 10}

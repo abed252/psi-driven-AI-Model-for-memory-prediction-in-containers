@@ -117,6 +117,8 @@ def main() -> None:
     parser.add_argument("--growth-mib-per-s", type=float, default=2.0)
     parser.add_argument("--write-mib-per-s", type=float, default=4.0)
     parser.add_argument("--bgsave-every-s", type=float, default=20.0)
+    parser.add_argument("--bgsave-start-s", type=float, default=0.0,
+                        help="no BGSAVE before this many seconds of load")
     parser.add_argument("--burst-mib", type=float, default=64.0)
     parser.add_argument("--burst-growth-mib", type=float, default=0.0)
     parser.add_argument("--burst-value-bytes", type=int, default=1024 * 1024)
@@ -169,7 +171,8 @@ def main() -> None:
         while ok and run_until(args.duration_s, start):
             keys = [f"k:{rng.randrange(max(n_keys, 1))}" for _ in range(args.pipeline)]
             ok = client.run(set_batch(keys, lambda: payload(rng, args.value_bytes)))
-            if time.monotonic() - last_bgsave >= args.bgsave_every_s:
+            if (time.monotonic() - start >= args.bgsave_start_s
+                    and time.monotonic() - last_bgsave >= args.bgsave_every_s):
                 def bgsave(r):
                     if not r.info("persistence").get("rdb_bgsave_in_progress"):
                         r.bgsave()

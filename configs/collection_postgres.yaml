@@ -45,9 +45,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 128
-    sort_rows: 599186
+    sort_rows: 214748
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 2
   memory_limit: 256m
@@ -120,9 +120,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 128
-    sort_rows: 599186
+    sort_rows: 214748
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 2
   memory_limit: 256m
@@ -195,9 +195,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 256
-    sort_rows: 1198372
+    sort_rows: 429496
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 2
   memory_limit: 512m
@@ -270,9 +270,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 256
-    sort_rows: 1198372
+    sort_rows: 429496
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 2
   memory_limit: 512m
@@ -345,9 +345,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 512
-    sort_rows: 2396745
+    sort_rows: 858993
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 2
   memory_limit: 1024m
@@ -420,9 +420,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 512
-    sort_rows: 2396745
+    sort_rows: 858993
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 2
   memory_limit: 1024m

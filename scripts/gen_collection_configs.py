@@ -32,11 +32,12 @@ def redis_scenarios(L: int, swap_on: bool) -> list[dict]:
          "load": {"growth_mib_per_s": round(L / 100, 2), "read_frac": 0.5}},
         # Redis 7 drops RDB page cache after a save, so the pressure source is
         # fork copy-on-write of a large dataset under heavy overwrites
-        # (E0b: 0.8 L peaked at 0.93 L; COW adds ~0.13 L per save).
+        # (E0b: 0.8 L peaked at 0.93 L; COW adds ~0.13 L per save). Saves
+        # start after 90 s so an OOM run has history + horizon before it.
         {"scenario": "R3_fork_cow", "intended_class": "pressure" if swap_on else "oom",
          "duration_s": 300,
          "load": {"prefill_mib": round(0.9 * L), "write_mib_per_s": round(L / 10, 2),
-                  "bgsave_every_s": 10}},
+                  "bgsave_every_s": 10, "bgsave_start_s": 90}},
         {"scenario": "R4_growth", "intended_class": "oom",
          "duration_s": 480 if swap_on else 300,
          "load": {"growth_mib_per_s": round(L / 150, 2), "read_frac": 0.3}},
@@ -48,7 +49,9 @@ def redis_scenarios(L: int, swap_on: bool) -> list[dict]:
 
 
 def postgres_scenarios(L: int, swap_on: bool) -> list[dict]:
-    sort_rows = int(L * 1024 * 1024 / 7 / 64)
+    # Calibration round 1: an in-memory sort costs ~125 B per row; size each
+    # sorter at ~L/10 so the ramp takes ~200 s to reach the limit.
+    sort_rows = int(L * 1024 * 1024 / 10 / 125)
     return [
         {"scenario": "P1_steady", "intended_class": "normal", "duration_s": 180,
          "app_config": {"shared_buffers": f"{L // 4}MB", "max_connections": 100},
@@ -59,7 +62,7 @@ def postgres_scenarios(L: int, swap_on: bool) -> list[dict]:
         {"scenario": "P3_workmem", "intended_class": "oom", "duration_s": 360,
          "app_config": {"shared_buffers": f"{L // 8}MB", "max_connections": 100},
          "load": {"work_mem_mb": max(64, L // 2), "sort_rows": sort_rows,
-                  "max_clients": 14, "ramp_s": 20, "recovery_wait_s": 10}},
+                  "max_clients": 14, "ramp_s": 25, "recovery_wait_s": 10}},
         {"scenario": "P4_conn_ramp", "intended_class": "oom", "duration_s": 300,
          "app_config": {"shared_buffers": f"{L // 8}MB", "max_connections": 200},
          "load": {"temp_buffers_mb": max(8, L // 16), "max_clients": 60, "ramp_s": 8,

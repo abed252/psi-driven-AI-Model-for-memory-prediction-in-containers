@@ -40,6 +40,7 @@ runs:
     prefill_mib: 461
     write_mib_per_s: 51.2
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 1
   memory_limit: 512m
   memory_swap: 512m
@@ -99,6 +100,7 @@ runs:
     prefill_mib: 461
     write_mib_per_s: 51.2
     bgsave_every_s: 10
+    bgsave_start_s: 90
   repeats: 1
   memory_limit: 512m
   memory_swap: 1024m
@@ -163,9 +165,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 256
-    sort_rows: 1198372
+    sort_rows: 429496
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 1
   memory_limit: 512m
@@ -238,9 +240,9 @@ runs:
     max_connections: 100
   load:
     work_mem_mb: 256
-    sort_rows: 1198372
+    sort_rows: 429496
     max_clients: 14
-    ramp_s: 20
+    ramp_s: 25
     recovery_wait_s: 10
   repeats: 1
   memory_limit: 512m
