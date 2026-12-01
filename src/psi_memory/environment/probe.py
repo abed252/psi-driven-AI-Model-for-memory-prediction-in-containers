@@ -34,6 +34,8 @@ CGROUP_FILES = [
     "memory.swap.max",
     "memory.pressure",
     "memory.events",
+    "memory.events.local",
+    "memory.oom.group",
     "memory.stat",
 ]
 
