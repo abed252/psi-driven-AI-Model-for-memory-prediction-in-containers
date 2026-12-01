@@ -133,6 +133,8 @@ def build_oom_dataset(raw_dirs: list[Path], out_dir: Path, config: dict) -> bool
                                    "ts_spread_s", "n_kills")},
                                "sources": "+".join(event["sources"])})
         invalid = meta["attribution"].get("invalid_reason")
+        if meta.get("loadgen_exit_code") not in (0, None):
+            invalid = invalid or f"loadgen_exit_{meta['loadgen_exit_code']}"
         if invalid:
             excluded_runs[meta["run_id"]] = invalid
             continue

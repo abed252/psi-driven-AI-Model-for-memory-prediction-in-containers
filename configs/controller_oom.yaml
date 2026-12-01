@@ -1,0 +1,45 @@
+# E6 closed-loop OOM prevention (docs/PREREGISTRATION.md "Closed loop").
+# Bounded-demand transients at the never-trained 768 MiB limit, swap off:
+# without intervention they OOM; a timely boost within the 1.5x budget
+# survives them. Policies differ only in their scorer artifact.
+dataset: data/processed/oom_all
+base_seed: 9000
+parallel: 2
+
+policies:
+  none: {artifact: null}
+  fixed_plus25: {artifact: null}
+  usage_rule: {model: usage_rule, horizon: 30,
+               artifact: artifacts/models/oom/policy_usage_rule.joblib}
+  ml_C: {model: xgb, feature_set: C, horizon: 30,
+         artifact: artifacts/models/oom/policy_xgb_C.joblib}
+  ml_CP: {model: xgb, feature_set: CP, horizon: 30,
+          artifact: artifacts/models/oom/policy_xgb_CP.joblib}
+
+controller_config:
+  controller: {interval_s: 1.0, history_samples: 30}
+  safety: {floor_mib: 16, hysteresis_mib: 4, min_write_interval_s: 2}
+  oom_risk: {boost_frac: 0.25, budget_frac: 1.5, cooldown_s: 30}
+
+scenarios:
+  # Redis: one slow 40 s ramp of large values to ~1.05 x limit, held, freed.
+  - app: redis
+    scenario: R5_transient
+    intended_class: oom
+    repeats: 4
+    duration_s: 240
+    memory_limit: 768m
+    memory_swap: 768m
+    load: {prefill_mib: 230, burst_mib: 580, burst_growth_mib: 0, burst_s: 40,
+           hold_s: 20, idle_s: 30}
+  # PostgreSQL: sorter ramp capped so peak demand is ~1.2 x limit.
+  - app: postgres
+    scenario: P3_workmem
+    intended_class: oom
+    repeats: 4
+    duration_s: 300
+    memory_limit: 768m
+    memory_swap: 768m
+    app_config: {shared_buffers: 96MB, max_connections: 100}
+    load: {work_mem_mb: 384, sort_rows: 1797558, max_clients: 8, ramp_s: 20,
+           recovery_wait_s: 10}

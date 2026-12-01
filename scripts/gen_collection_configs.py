@@ -31,9 +31,11 @@ def redis_scenarios(L: int, swap_on: bool) -> list[dict]:
                         "maxmemory_policy": "allkeys-lru"},
          "load": {"growth_mib_per_s": round(L / 100, 2), "read_frac": 0.5}},
         # Redis 7 drops RDB page cache after a save, so the pressure source is
-        # fork copy-on-write of a large dataset under heavy overwrites.
-        {"scenario": "R3_fork_cow", "intended_class": "pressure", "duration_s": 300,
-         "load": {"prefill_mib": round(0.8 * L), "write_mib_per_s": round(L / 10, 2),
+        # fork copy-on-write of a large dataset under heavy overwrites
+        # (E0b: 0.8 L peaked at 0.93 L; COW adds ~0.13 L per save).
+        {"scenario": "R3_fork_cow", "intended_class": "pressure" if swap_on else "oom",
+         "duration_s": 300,
+         "load": {"prefill_mib": round(0.9 * L), "write_mib_per_s": round(L / 10, 2),
                   "bgsave_every_s": 10}},
         {"scenario": "R4_growth", "intended_class": "oom",
          "duration_s": 480 if swap_on else 300,

@@ -21,25 +21,25 @@ runs:
   memory_swap: 256m
 - app: redis
   scenario: R2_evict
-  intended_class: pressure
+  intended_class: oom
   duration_s: 300
   app_config:
-    maxmemory: 248mb
+    maxmemory: 307mb
     maxmemory_policy: allkeys-lru
   load:
-    growth_mib_per_s: 2.13
+    growth_mib_per_s: 2.56
     read_frac: 0.5
   repeats: 2
   memory_limit: 256m
   memory_swap: 256m
 - app: redis
   scenario: R3_fork_cow
-  intended_class: pressure
+  intended_class: oom
   duration_s: 300
   load:
-    prefill_mib: 154
-    write_mib_per_s: 12.8
-    bgsave_every_s: 15
+    prefill_mib: 230
+    write_mib_per_s: 25.6
+    bgsave_every_s: 10
   repeats: 2
   memory_limit: 256m
   memory_swap: 256m
@@ -83,10 +83,10 @@ runs:
   intended_class: pressure
   duration_s: 300
   app_config:
-    maxmemory: 248mb
+    maxmemory: 307mb
     maxmemory_policy: allkeys-lru
   load:
-    growth_mib_per_s: 2.13
+    growth_mib_per_s: 2.56
     read_frac: 0.5
   repeats: 2
   memory_limit: 256m
@@ -96,9 +96,9 @@ runs:
   intended_class: pressure
   duration_s: 300
   load:
-    prefill_mib: 154
-    write_mib_per_s: 12.8
-    bgsave_every_s: 15
+    prefill_mib: 230
+    write_mib_per_s: 25.6
+    bgsave_every_s: 10
   repeats: 2
   memory_limit: 256m
   memory_swap: 512m
@@ -139,143 +139,143 @@ runs:
   memory_swap: 512m
 - app: redis
   scenario: R2_evict
-  intended_class: pressure
+  intended_class: oom
   duration_s: 300
   app_config:
-    maxmemory: 497mb
+    maxmemory: 614mb
     maxmemory_policy: allkeys-lru
   load:
-    growth_mib_per_s: 4.27
+    growth_mib_per_s: 5.12
     read_frac: 0.5
   repeats: 2
   memory_limit: 512m
   memory_swap: 512m
 - app: redis
   scenario: R3_fork_cow
-  intended_class: pressure
-  duration_s: 300
-  load:
-    prefill_mib: 307
-    write_mib_per_s: 25.6
-    bgsave_every_s: 15
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 512m
-- app: redis
-  scenario: R4_growth
   intended_class: oom
   duration_s: 300
   load:
-    growth_mib_per_s: 3.41
-    read_frac: 0.3
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 512m
-- app: redis
-  scenario: R5_burst
-  intended_class: oom
-  duration_s: 360
-  load:
-    prefill_mib: 154
-    burst_mib: 154
-    burst_growth_mib: 26
-    burst_s: 5
-    hold_s: 10
-    idle_s: 10
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 512m
-- app: redis
-  scenario: R1_steady
-  intended_class: normal
-  duration_s: 180
-  load:
-    prefill_mib: 154
-    ops_per_s: 3000
-    read_frac: 0.8
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 1024m
-- app: redis
-  scenario: R2_evict
-  intended_class: pressure
-  duration_s: 300
-  app_config:
-    maxmemory: 497mb
-    maxmemory_policy: allkeys-lru
-  load:
-    growth_mib_per_s: 4.27
-    read_frac: 0.5
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 1024m
-- app: redis
-  scenario: R3_fork_cow
-  intended_class: pressure
-  duration_s: 300
-  load:
-    prefill_mib: 307
-    write_mib_per_s: 25.6
-    bgsave_every_s: 15
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 1024m
-- app: redis
-  scenario: R4_growth
-  intended_class: oom
-  duration_s: 480
-  load:
-    growth_mib_per_s: 3.41
-    read_frac: 0.3
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 1024m
-- app: redis
-  scenario: R5_burst
-  intended_class: oom
-  duration_s: 360
-  load:
-    prefill_mib: 154
-    burst_mib: 154
-    burst_growth_mib: 26
-    burst_s: 5
-    hold_s: 10
-    idle_s: 10
-  repeats: 2
-  memory_limit: 512m
-  memory_swap: 1024m
-- app: redis
-  scenario: R1_steady
-  intended_class: normal
-  duration_s: 180
-  load:
-    prefill_mib: 307
-    ops_per_s: 3000
-    read_frac: 0.8
-  repeats: 2
-  memory_limit: 1024m
-  memory_swap: 1024m
-- app: redis
-  scenario: R2_evict
-  intended_class: pressure
-  duration_s: 300
-  app_config:
-    maxmemory: 993mb
-    maxmemory_policy: allkeys-lru
-  load:
-    growth_mib_per_s: 8.53
-    read_frac: 0.5
-  repeats: 2
-  memory_limit: 1024m
-  memory_swap: 1024m
-- app: redis
-  scenario: R3_fork_cow
-  intended_class: pressure
-  duration_s: 300
-  load:
-    prefill_mib: 614
+    prefill_mib: 461
     write_mib_per_s: 51.2
-    bgsave_every_s: 15
+    bgsave_every_s: 10
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 512m
+- app: redis
+  scenario: R4_growth
+  intended_class: oom
+  duration_s: 300
+  load:
+    growth_mib_per_s: 3.41
+    read_frac: 0.3
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 512m
+- app: redis
+  scenario: R5_burst
+  intended_class: oom
+  duration_s: 360
+  load:
+    prefill_mib: 154
+    burst_mib: 154
+    burst_growth_mib: 26
+    burst_s: 5
+    hold_s: 10
+    idle_s: 10
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 512m
+- app: redis
+  scenario: R1_steady
+  intended_class: normal
+  duration_s: 180
+  load:
+    prefill_mib: 154
+    ops_per_s: 3000
+    read_frac: 0.8
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 1024m
+- app: redis
+  scenario: R2_evict
+  intended_class: pressure
+  duration_s: 300
+  app_config:
+    maxmemory: 614mb
+    maxmemory_policy: allkeys-lru
+  load:
+    growth_mib_per_s: 5.12
+    read_frac: 0.5
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 1024m
+- app: redis
+  scenario: R3_fork_cow
+  intended_class: pressure
+  duration_s: 300
+  load:
+    prefill_mib: 461
+    write_mib_per_s: 51.2
+    bgsave_every_s: 10
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 1024m
+- app: redis
+  scenario: R4_growth
+  intended_class: oom
+  duration_s: 480
+  load:
+    growth_mib_per_s: 3.41
+    read_frac: 0.3
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 1024m
+- app: redis
+  scenario: R5_burst
+  intended_class: oom
+  duration_s: 360
+  load:
+    prefill_mib: 154
+    burst_mib: 154
+    burst_growth_mib: 26
+    burst_s: 5
+    hold_s: 10
+    idle_s: 10
+  repeats: 2
+  memory_limit: 512m
+  memory_swap: 1024m
+- app: redis
+  scenario: R1_steady
+  intended_class: normal
+  duration_s: 180
+  load:
+    prefill_mib: 307
+    ops_per_s: 3000
+    read_frac: 0.8
+  repeats: 2
+  memory_limit: 1024m
+  memory_swap: 1024m
+- app: redis
+  scenario: R2_evict
+  intended_class: oom
+  duration_s: 300
+  app_config:
+    maxmemory: 1229mb
+    maxmemory_policy: allkeys-lru
+  load:
+    growth_mib_per_s: 10.24
+    read_frac: 0.5
+  repeats: 2
+  memory_limit: 1024m
+  memory_swap: 1024m
+- app: redis
+  scenario: R3_fork_cow
+  intended_class: oom
+  duration_s: 300
+  load:
+    prefill_mib: 922
+    write_mib_per_s: 102.4
+    bgsave_every_s: 10
   repeats: 2
   memory_limit: 1024m
   memory_swap: 1024m
@@ -319,10 +319,10 @@ runs:
   intended_class: pressure
   duration_s: 300
   app_config:
-    maxmemory: 993mb
+    maxmemory: 1229mb
     maxmemory_policy: allkeys-lru
   load:
-    growth_mib_per_s: 8.53
+    growth_mib_per_s: 10.24
     read_frac: 0.5
   repeats: 2
   memory_limit: 1024m
@@ -332,9 +332,9 @@ runs:
   intended_class: pressure
   duration_s: 300
   load:
-    prefill_mib: 614
-    write_mib_per_s: 51.2
-    bgsave_every_s: 15
+    prefill_mib: 922
+    write_mib_per_s: 102.4
+    bgsave_every_s: 10
   repeats: 2
   memory_limit: 1024m
   memory_swap: 2048m

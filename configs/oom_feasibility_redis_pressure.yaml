@@ -1,0 +1,30 @@
+# E0b — re-test of the pressure-without-OOM gate item with the re-tuned
+# Redis pressure scenarios (E0: maxmemory 0.78 L never reached the limit).
+# Parameters equal scripts/gen_collection_configs.py at L = 512 MiB, swap on.
+defaults:
+  base_seed: 3100
+  interval_s: 1.0
+  image: psi-workloads:latest
+  loadgen_image: psi-loadgen:latest
+  events_interval_s: 0.1
+  parallel: 2
+
+runs:
+  - app: redis
+    scenario: R2_evict
+    intended_class: pressure
+    repeats: 3
+    duration_s: 300
+    memory_limit: 512m
+    memory_swap: 1024m
+    app_config: {maxmemory: 614mb, maxmemory_policy: allkeys-lru}
+    load: {growth_mib_per_s: 5.12, read_frac: 0.5}
+
+  - app: redis
+    scenario: R3_fork_cow
+    intended_class: pressure
+    repeats: 3
+    duration_s: 300
+    memory_limit: 512m
+    memory_swap: 1024m
+    load: {prefill_mib: 410, write_mib_per_s: 51.2, bgsave_every_s: 10}

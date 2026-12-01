@@ -45,8 +45,12 @@ class Session:
             self.conn.execute(sql)
         self.generation += 1
 
-    def execute(self, sql: str, params=None, n_ops: int = 1) -> bool:
-        """Run one statement; False = server gone for good."""
+    def execute(self, sql: str, params=None, n_ops: int = 1, strict: bool = False) -> bool:
+        """Run one statement; False = server gone for good.
+
+        strict=True (setup statements) re-raises any error: a scenario whose
+        setup failed must abort, not silently run against an empty database.
+        """
         try:
             if self.conn is None or self.conn.closed:
                 self._connect()
@@ -58,9 +62,13 @@ class Session:
             self.unreachable_since = None
             return True
         except psycopg.errors.OutOfMemory:
+            if strict:
+                raise
             self.reporter.error("app_oom")
             return True
         except psycopg.Error as err:
+            if strict:
+                raise
             kind = "connection" if isinstance(err, psycopg.OperationalError) else "query"
             self.reporter.error(kind)
             try:
@@ -87,18 +95,24 @@ class Session:
 
 def create_table(session: Session, table_mib: float) -> int:
     rows = int(table_mib * 1024 * 1024 / ROW_BYTES)
-    session.execute("DROP TABLE IF EXISTS accounts")
-    session.execute("CREATE TABLE accounts (id int, bal int, filler char(200))")
+    session.execute("DROP TABLE IF EXISTS accounts", strict=True)
+    session.execute("CREATE TABLE accounts (id int, bal int, filler char(200))", strict=True)
     batch = 200_000
     for start in range(0, rows, batch):
         if stopped():
             break
         session.execute(
-            "INSERT INTO accounts SELECT g, (g * 7919) % 100000, 'x' "
-            "FROM generate_series(%s, %s) g", (start + 1, min(rows, start + batch)))
-    session.execute("ALTER TABLE accounts ADD PRIMARY KEY (id)")
-    session.execute("VACUUM ANALYZE accounts")
-    log(f"table accounts: {rows} rows (~{table_mib:.0f} MiB)")
+            "INSERT INTO accounts SELECT g, (g::bigint * 7919) %% 100000, 'x' "
+            "FROM generate_series(%s, %s) g", (start + 1, min(rows, start + batch)),
+            strict=True)
+    session.execute("ALTER TABLE accounts ADD PRIMARY KEY (id)", strict=True)
+    session.execute("VACUUM ANALYZE accounts", strict=True)
+    count = session.conn.execute("SELECT count(*) FROM accounts").fetchone()[0]
+    if count != rows:
+        raise SystemExit(f"setup failed: {count} rows in accounts, expected {rows}")
+    size = session.conn.execute(
+        "SELECT pg_total_relation_size('accounts') / 1048576").fetchone()[0]
+    log(f"table accounts: {rows} rows ({size} MiB on disk)")
     return rows
 
 

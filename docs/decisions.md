@@ -304,3 +304,46 @@ together — to train/val/test, stratified by app x scenario, over K = 5
 partitions. Runs at the 768 MiB limit are never trained on (cross-limit
 evaluation only). The run-level leakage check (`validate_assignment`) is
 reused unchanged.
+
+## D32 — E0 result and the re-tuned Redis pressure scenarios (2026-12-01)
+
+E0 (12 Redis runs at 512 MiB, `artifacts/reports/e0_feasibility.json`)
+passed 5/6 gate items: 6/6 intended OOMs occurred, time-to-OOM varied
+< 0.5 % between repeats (160 s swap off, 318 s swap on), every OOM was
+confirmed by all three channels with timestamps within ~0.05 s, no sampler
+gaps, no global OOM. The pressure item failed: R2 with `maxmemory` = 0.78 L
+plateaued at 0.8 L and never touched the limit. Re-tuned (E0b,
+`artifacts/reports/e0b_feasibility.json`): `maxmemory` = 1.2 L with swap
+gives 3/3 pressure runs (> 200 s of `memory.events:max` growth, no OOM).
+Without swap the same configuration OOMs, so R2's intended class depends on
+swap. A swap-off R2 at 0.97 L pinned usage at 511/512 MiB for minutes with
+no reclaim and no OOM — a natural hard negative for usage-threshold rules.
+
+## D33 — Redis 7 drops RDB page cache; the R3 pressure source is fork COW
+
+Redis 7 releases the page cache of the RDB file after a save, so BGSAVE adds
+almost no file pages (8 MiB observed). The R3 pressure mechanism is
+copy-on-write between the server and the fork child under heavy overwrites:
+~0.13 L per save at L/10 MiB/s of writes. Prefill is 0.9 L so COW crosses the
+limit (E0b at 0.8 L peaked at 0.93 L).
+
+## D34 — PostgreSQL setup bug found in calibration, setup made strict
+
+Calibration round 1 showed P1/P2/P5 with ~67 MiB of memory: the table
+INSERT used `%` (modulo) in a psycopg query with parameters, which psycopg
+parses as a placeholder; then `g * 7919` overflowed int4. The load
+generator swallowed both as countable query errors, so the runs looked
+"normal". Fixes: `%%` and a bigint cast; setup statements now run in strict
+mode (any error aborts the generator), the table's row count is verified,
+and the dataset builder excludes any run whose load generator exited
+non-zero. Round-1 PostgreSQL P1/P2/P5 runs are discarded; calibration was
+repeated (round 2).
+
+## D35 — Early observation: PSI stays near zero in swap-backed Redis growth
+
+In every Redis growth run so far, `memory.current` reaches the limit, swap
+fills linearly, and the OOM kill comes when swap is full; PSI `some.avg10`
+peaks at 0.0-0.54 % with < 0.4 s of total stall. Swap is fast on this host's
+virtual disk and the working set is mostly cold. This is recorded before
+any model is trained because it predicts that conventional features
+(swap fill, headroom) will carry most of the signal for this mechanism.
