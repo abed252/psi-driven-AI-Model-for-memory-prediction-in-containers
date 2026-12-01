@@ -22,13 +22,19 @@ def redis_scenarios(L: int, swap_on: bool) -> list[dict]:
     return [
         {"scenario": "R1_steady", "intended_class": "normal", "duration_s": 180,
          "load": {"prefill_mib": round(0.3 * L), "ops_per_s": 3000, "read_frac": 0.8}},
-        {"scenario": "R2_evict", "intended_class": "pressure", "duration_s": 300,
-         "app_config": {"maxmemory": f"{round(0.97 * L)}mb",
+        # maxmemory above the cgroup limit: with swap the dataset settles at
+        # 1.2 L (0.2 L swapped, LRU sampling refaults it); without swap the
+        # kernel kills first.
+        {"scenario": "R2_evict", "intended_class": "pressure" if swap_on else "oom",
+         "duration_s": 300,
+         "app_config": {"maxmemory": f"{round(1.2 * L)}mb",
                         "maxmemory_policy": "allkeys-lru"},
-         "load": {"growth_mib_per_s": round(L / 120, 2), "read_frac": 0.5}},
+         "load": {"growth_mib_per_s": round(L / 100, 2), "read_frac": 0.5}},
+        # Redis 7 drops RDB page cache after a save, so the pressure source is
+        # fork copy-on-write of a large dataset under heavy overwrites.
         {"scenario": "R3_fork_cow", "intended_class": "pressure", "duration_s": 300,
-         "load": {"prefill_mib": round(0.6 * L), "write_mib_per_s": round(L / 20, 2),
-                  "bgsave_every_s": 15}},
+         "load": {"prefill_mib": round(0.8 * L), "write_mib_per_s": round(L / 10, 2),
+                  "bgsave_every_s": 10}},
         {"scenario": "R4_growth", "intended_class": "oom",
          "duration_s": 480 if swap_on else 300,
          "load": {"growth_mib_per_s": round(L / 150, 2), "read_frac": 0.3}},

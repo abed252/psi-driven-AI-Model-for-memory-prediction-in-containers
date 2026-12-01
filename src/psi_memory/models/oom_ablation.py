@@ -80,15 +80,22 @@ def split_frames(ds: OomDataset, scheme: str, partition: int, include_test: bool
     return train, val, evaluation
 
 
-def evaluate_scores(ds, frame, score, label, tau, horizon, probabilistic):
-    summary, counts = om.event_level(ds.groups(frame, score), tau, horizon)
+def evaluate_scores(ds, frame, score, label, tau, horizon, probabilistic,
+                    with_curves: bool = False):
+    groups = ds.groups(frame, score)
+    summary, counts = om.event_level(groups, tau, horizon)
     apps = dict(zip(frame["run_id"], frame["app"]))
     per_app = {}
     for app in sorted(set(apps.values())):
         per_app[app] = om.aggregate([c for c in counts if apps[c.run_id] == app])
-    return {"event": summary, "per_app": per_app,
-            "window": om.window_level(frame[label].to_numpy(), score, tau, probabilistic),
-            "counts": om.counts_to_dict(counts), "run_apps": apps}
+    out = {"event": summary, "per_app": per_app,
+           "window": om.window_level(frame[label].to_numpy(), score, tau, probabilistic),
+           "counts": om.counts_to_dict(counts), "run_apps": apps}
+    if with_curves:
+        out["curve"] = om.detection_curve(groups, horizon, n_points=30)
+        if probabilistic:
+            out["reliability"] = om.reliability(frame[label].to_numpy(), score)
+    return out
 
 
 def run_experiment(dataset_dir: Path, spec: dict, out_path: Path,
@@ -175,8 +182,13 @@ def _one(ds, model, fs, normalized, label, horizon, h_index, train, val, evaluat
         "val": {k: v for k, v in evaluate_scores(ds, val, val_score, label, tau, horizon,
                                                  probabilistic).items() if k != "counts"},
         "eval": evaluate_scores(ds, evaluation, eval_score, label, tau, horizon,
-                                probabilistic),
+                                probabilistic, with_curves=(horizon == 30)),
     }
+
+
+def _mean(values) -> float:
+    finite = [v for v in values if v is not None and np.isfinite(v)]
+    return float(np.mean(finite)) if finite else float("nan")
 
 
 def summarize(report: dict, baseline_fs: str = "C", treatment_fs: str = "CP",
@@ -193,12 +205,9 @@ def summarize(report: dict, baseline_fs: str = "C", treatment_fs: str = "CP",
         table.append({
             "model": model, "feature_set": fs, "horizon": horizon, "replicates": len(sel),
             **{f"eval_{k}": v for k, v in pooled.items()},
-            "eval_pr_auc_mean": float(np.nanmean([r["eval"]["window"].get("pr_auc", np.nan)
-                                                  for r in sel])),
-            "eval_brier_mean": float(np.nanmean([r["eval"]["window"].get("brier", np.nan)
-                                                 for r in sel])),
-            "eval_ece_mean": float(np.nanmean([r["eval"]["window"].get("ece", np.nan)
-                                               for r in sel])),
+            "eval_pr_auc_mean": _mean(r["eval"]["window"].get("pr_auc") for r in sel),
+            "eval_brier_mean": _mean(r["eval"]["window"].get("brier") for r in sel),
+            "eval_ece_mean": _mean(r["eval"]["window"].get("ece") for r in sel),
         })
     comparisons = []
     for model in sorted({r["model"] for r in rows if r["feature_set"] == baseline_fs}):

@@ -151,7 +151,10 @@ def run_live(
     out_dir = out_root / session_id
     cid = container_id(container)
     policy = make_policy(mode, config, model_artifact)
-    actuator = DockerActuator(container) if live else DryRunActuator()
+    swap_factor = float(controller_cfg.get("swap_factor", 2.0))
+    actuator = (DockerActuator(container, swap_factor=swap_factor) if live
+                else DryRunActuator())
+    events_interval_s = float(controller_cfg.get("events_interval_s", 0.0))
     gate = SafetyGate(safety)
     max_steps = int(duration_s / interval_s) if duration_s else None
 
@@ -161,9 +164,12 @@ def run_live(
         "model_artifact": str(model_artifact) if model_artifact else None,
         "started": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }
+    side_paths = ({"event": out_dir / "events.jsonl"} if events_interval_s else None)
     samples = stream_samples(cid, interval_s,
                              max_samples=(max_steps + history + 2) if max_steps else 0,
-                             sidecar_name=f"psi-ctl-{session_id}")
+                             sidecar_name=f"psi-ctl-{session_id}",
+                             events_interval_s=events_interval_s,
+                             side_paths=side_paths)
     summary = run_session(samples, policy, gate, actuator, out_dir,
                           session_meta, dry_run=not live,
                           history_samples=history, max_steps=max_steps)

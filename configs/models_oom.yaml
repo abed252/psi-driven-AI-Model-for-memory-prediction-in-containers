@@ -1,0 +1,66 @@
+# v2 experiment suite (docs/PREREGISTRATION.md). Each entry is one
+# run_experiment() spec; psi-oom-experiment runs and summarizes them.
+fa_budget_per_h: 2.0
+
+experiments:
+  E1E2_ablation_horizons:      # PSI ablation x horizons, every model
+    scheme: standard
+    models: [usage_rule, ttl_rule, psi_rule, lr, rf, xgb, gru]
+    feature_sets: [U, C, CP, P]
+    horizons: [10, 30, 60]
+    partitions: [0, 1, 2, 3, 4]
+    seeds: [0, 1, 2]
+
+  E3_redis_to_postgres:        # cross-application transfer
+    scheme: "cross_app:redis"
+    normalized: true
+    models: [ttl_rule, psi_rule, xgb]
+    feature_sets: [C, CP]
+    horizons: [30]
+    partitions: [0, 1, 2, 3, 4]
+    seeds: [0]
+
+  E3_postgres_to_redis:
+    scheme: "cross_app:postgres"
+    normalized: true
+    models: [ttl_rule, psi_rule, xgb]
+    feature_sets: [C, CP]
+    horizons: [30]
+    partitions: [0, 1, 2, 3, 4]
+    seeds: [0]
+
+  E4_lolo_256:                 # leave-one-limit-out (normalized features)
+    scheme: "lolo:256"
+    normalized: true
+    models: [ttl_rule, xgb]
+    feature_sets: [C, CP]
+    horizons: [30]
+    partitions: [0, 1, 2, 3, 4]
+    seeds: [0]
+
+  E4_lolo_512:
+    scheme: "lolo:512"
+    normalized: true
+    models: [ttl_rule, xgb]
+    feature_sets: [C, CP]
+    horizons: [30]
+    partitions: [0, 1, 2, 3, 4]
+    seeds: [0]
+
+  E4_lolo_1024:
+    scheme: "lolo:1024"
+    normalized: true
+    models: [ttl_rule, xgb]
+    feature_sets: [C, CP]
+    horizons: [30]
+    partitions: [0, 1, 2, 3, 4]
+    seeds: [0]
+
+  E4_heldout_768:              # never-seen limit
+    scheme: heldout
+    normalized: true
+    models: [ttl_rule, xgb]
+    feature_sets: [C, CP]
+    horizons: [30]
+    partitions: [0, 1, 2, 3, 4]
+    seeds: [0]
