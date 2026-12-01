@@ -36,6 +36,11 @@ psi-train = "psi_memory.cli:main_train"
 psi-ablate = "psi_memory.cli:main_ablate"
 psi-control = "psi_memory.cli:main_control"
 psi-experiment = "psi_memory.cli:main_experiment"
+psi-feasibility = "psi_memory.cli_oom:main_feasibility"
+psi-build-oom-dataset = "psi_memory.cli_oom:main_build_oom_dataset"
+psi-oom-ablate = "psi_memory.cli_oom:main_oom_ablate"
+psi-oom-experiment = "psi_memory.cli_oom:main_oom_experiment"
+psi-oom-closed-loop = "psi_memory.cli_oom:main_oom_closed_loop"
 
 [tool.setuptools.packages.find]
 where = ["src"]
