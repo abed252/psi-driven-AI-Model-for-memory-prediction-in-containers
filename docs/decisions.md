@@ -398,3 +398,45 @@ labeled post-hoc wherever reported: (1) event recall at FA budgets of
 with paired cluster-bootstrap Delta-recall at each budget; (2) window-level
 Delta PR-AUC (C+P - C) with a cluster bootstrap over runs. The primary
 endpoint and its decision rule are unchanged.
+
+## D37 — Deviation: "overlap" detection rule reported beside the strict rule
+
+The pre-registered rule counts an event as detected only if an alarm
+episode STARTS within [e - H, e - 5 s], and calls an episode false if no
+event follows within H of its START. On Redis validation runs, memory sits
+pinned at the limit for minutes before many OOMs, so a model that warns
+early raises one continuous alarm that starts before e - H: the strict rule
+scores it as a false alarm AND a miss. Both rules are reported; the strict
+rule stays the primary endpoint. The overlap rule (standard in
+failure-prediction work): e is detected if any alarm is active in
+[e - H, e - 5 s] (lead = e - start of that episode), and an episode is false
+only if no event occurs within H after its END. Each rule gets its own
+threshold. Alarms are thresholded on raw model scores (calibration is
+monotone; isotonic ties coarsened the threshold grid); calibrated
+probabilities feed Brier, ECE and reliability diagrams.
+
+## D38 — Deviation: nested (out-of-fold) validation instead of one val split
+
+One partition's validation split holds ~10 runs (~0.4 monitored hours),
+so a 2 FA/h budget allowed less than one false alarm and both the grid
+choice and the threshold were decided by single runs. Validation is now
+grouped 5-fold out-of-fold prediction over train+val (folds by
+configuration cell, stratified by scenario): OOF scores select the grid
+point, the alarm thresholds and the isotonic calibrator; the model is then
+refit on all of train+val and scored once on the test split. The GRU uses
+fixed-epoch training (12 epochs) so OOF scores are not early-stopped on
+themselves. In development runs (no test access) the OOF pool is train only
+and evaluation is on val.
+
+## D39 — Post-hoc secondary analyses: budget sweep and Delta PR-AUC
+
+Even with D37/D38, no learned model reached useful recall at 2 FA/h on
+Redis validation data: pressure runs (usage pinned, swap partly filled)
+resemble pre-OOM states, and one false alarm per 5-minute run is already
+12/h. To characterize the C vs C+P difference beyond a single operating
+point, two analyses were added AFTER seeing validation results, and are
+labeled post-hoc wherever reported: (1) event recall at FA budgets of
+2, 5, 10, 20 per hour (overlap rule, each threshold chosen out-of-fold),
+with paired cluster-bootstrap Delta-recall at each budget; (2) window-level
+Delta PR-AUC (C+P - C) with a cluster bootstrap over runs. The primary
+endpoint and its decision rule are unchanged.
