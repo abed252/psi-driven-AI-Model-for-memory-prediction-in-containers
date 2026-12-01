@@ -126,6 +126,7 @@ def run_experiment(dataset_dir: Path, spec: dict, out_path: Path,
     feature_sets = spec.get("feature_sets", ["U", "C", "CP", "P"])
     partitions = spec.get("partitions", list(range(5)))
     seeds = spec.get("seeds", [0, 1, 2])
+    seeds_by_model = spec.get("seeds_by_model", {})
     normalized = bool(spec.get("normalized", False))
     scheme = spec.get("scheme", "standard")
     budget = float(spec.get("fa_budget_per_h", om.FA_BUDGET_PER_H))
@@ -145,6 +146,8 @@ def run_experiment(dataset_dir: Path, spec: dict, out_path: Path,
         for seed in seeds:
             for model in models:
                 if model in SEED_FREE and seed != seeds[0]:
+                    continue
+                if seed not in seeds_by_model.get(model, seeds):
                     continue
                 sets = ["-"] if model in RULES else feature_sets
                 for fs in sets:

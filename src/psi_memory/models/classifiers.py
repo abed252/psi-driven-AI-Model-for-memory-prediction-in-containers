@@ -14,6 +14,8 @@ Rules (no training; threshold chosen on validation like every model):
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pandas as pd
 from sklearn.isotonic import IsotonicRegression
@@ -37,6 +39,9 @@ def feature_columns(feature_set: str, normalized: bool = False) -> list[str]:
             for a in AGGREGATES]
 
 
+N_JOBS = int(os.environ.get("PSI_N_JOBS", "8"))
+
+
 def make_classifier(name: str, params: dict, seed: int, pos_weight: float):
     if name == "lr":
         from sklearn.linear_model import LogisticRegression
@@ -49,12 +54,12 @@ def make_classifier(name: str, params: dict, seed: int, pos_weight: float):
         from sklearn.ensemble import RandomForestClassifier
 
         return RandomForestClassifier(n_estimators=300, class_weight="balanced_subsample",
-                                      n_jobs=-1, random_state=seed, **params)
+                                      n_jobs=N_JOBS, random_state=seed, **params)
     if name == "xgb":
         from xgboost import XGBClassifier
 
         return XGBClassifier(learning_rate=0.05, subsample=0.8, colsample_bytree=0.8,
-                             scale_pos_weight=pos_weight, n_jobs=8, random_state=seed,
+                             scale_pos_weight=pos_weight, n_jobs=N_JOBS, random_state=seed,
                              eval_metric="aucpr", verbosity=0, **params)
     raise ValueError(f"unknown classifier {name!r}")
 

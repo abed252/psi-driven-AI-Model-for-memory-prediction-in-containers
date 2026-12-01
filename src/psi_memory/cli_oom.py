@@ -157,6 +157,11 @@ def main_oom_experiment(argv: list[str] | None = None) -> int:
     parser.add_argument("--include-test", action="store_true")
     parser.add_argument("--out-dir", type=Path, default=Path("artifacts/metrics/oom"))
     parser.add_argument("--tag", default="")
+    parser.add_argument("--partitions", nargs="+", type=int,
+                        help="run only these partitions (writes <name>_p<k>_<split>.json "
+                             "shards; combine them with --merge)")
+    parser.add_argument("--merge", action="store_true",
+                        help="merge partition shards into one report and summarize")
     args = parser.parse_args(argv)
     setup_logging()
 
@@ -165,13 +170,30 @@ def main_oom_experiment(argv: list[str] | None = None) -> int:
     from psi_memory.models.oom_ablation import run_experiment, summarize
 
     suite = yaml.safe_load(args.suite.read_text(encoding="utf-8"))
+    split = "test" if args.include_test else "val"
     for name, spec in suite["experiments"].items():
         if args.only and name not in args.only:
             continue
         spec = {"name": name, "fa_budget_per_h": suite.get("fa_budget_per_h", 2.0), **spec}
-        split = "test" if args.include_test else "val"
         out = args.out_dir / f"{name}{args.tag}_{split}.json"
-        report = run_experiment(args.dataset, spec, out, include_test=args.include_test)
+        if args.merge:
+            shards = sorted(args.out_dir.glob(f"{name}{args.tag}_p*_{split}.json"))
+            if not shards:
+                print(f"{name}: no shards to merge")
+                continue
+            parts = [json.loads(s.read_text(encoding="utf-8")) for s in shards]
+            report = {**parts[0], "results": [r for p in parts for r in p["results"]],
+                      "runtime_s": sum(p["runtime_s"] for p in parts),
+                      "shards": [s.name for s in shards]}
+            out.write_text(json.dumps(report, default=float), encoding="utf-8")
+        elif args.partitions:
+            spec["partitions"] = args.partitions
+            shard = args.out_dir / (f"{name}{args.tag}_p"
+                                    f"{'-'.join(map(str, args.partitions))}_{split}.json")
+            run_experiment(args.dataset, spec, shard, include_test=args.include_test)
+            continue
+        else:
+            report = run_experiment(args.dataset, spec, out, include_test=args.include_test)
         summary = summarize(report)
         out.with_name(out.stem + "_summary.json").write_text(json.dumps(summary, indent=2))
         _print_summary(summary)

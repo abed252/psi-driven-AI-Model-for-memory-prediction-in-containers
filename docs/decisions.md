@@ -452,3 +452,14 @@ and removed from the resume progress files; the batches were resumed to
 re-collect them. Fixes: containers are now removed with `-v`, and the
 runner skips any run when less than 5 GiB is free. No Redis run was
 affected (no "No space left" in any Redis log).
+
+## D41 — Seeds: three for XGBoost and GRU, one for random forest
+
+The pre-registration lists 3 model seeds for every learned model. The full
+E1/E2 grid with nested validation (D38) would take ~7 h on this VM, so the
+random forest runs with one seed. XGBoost (the primary model) and the GRU
+keep three seeds; logistic regression and the rules are deterministic.
+Replication across the 5 grouped partitions — the larger variance source —
+is unchanged. Experiments run as one process per partition
+(`psi-oom-experiment --partitions k`, 2 threads each) and are merged
+(`--merge`) before summarizing.

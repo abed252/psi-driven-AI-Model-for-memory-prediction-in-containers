@@ -10,6 +10,7 @@ experiments:
     horizons: [10, 30, 60]
     partitions: [0, 1, 2, 3, 4]
     seeds: [0, 1, 2]
+    seeds_by_model: {rf: [0]}     # D41: compute budget; xgb (primary) and gru keep 3
 
   E3_redis_to_postgres:        # cross-application transfer
     scheme: "cross_app:redis"

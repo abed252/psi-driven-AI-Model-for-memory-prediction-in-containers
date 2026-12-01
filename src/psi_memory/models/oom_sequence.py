@@ -9,6 +9,8 @@ best-weights restore; isotonic calibration on validation, per horizon.
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import torch
 from sklearn.isotonic import IsotonicRegression
@@ -83,7 +85,7 @@ def fit_gru(X: np.ndarray, y: np.ndarray, train_idx: np.ndarray, val_idx: np.nda
             batch_size: int = 256, lr: float = 2e-3) -> FittedGRU:
     torch.manual_seed(seed)
     np.random.seed(seed % 2**32)
-    torch.set_num_threads(8)
+    torch.set_num_threads(int(os.environ.get("PSI_N_JOBS", "8")))
     indices = [all_signals.index(s) for s in feature_set_signals(feature_set, normalized)]
     Xtr = X[train_idx][:, :, indices]
     mean = np.nanmean(Xtr.reshape(-1, len(indices)), axis=0)
