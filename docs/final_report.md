@@ -16,7 +16,7 @@ labels, run-level splits, quality gates), five model rungs (persistence,
 Autopilot-style p95 heuristic, Random Forest, XGBoost, LSTM) each with
 with/without-PSI variants, and a live closed-loop controller (fixed /
 percentile / Senpai-style / learned modes) with mandatory safety rules.
-262+ automated tests cover the correctness-critical paths. Design decisions
+170 automated tests (`pytest --collect-only`) cover the correctness-critical paths. Design decisions
 are logged as D1–D26 in `docs/decisions.md`.
 
 ## 2. What was measured
@@ -95,13 +95,21 @@ from decision logs: OOM kills, demand-above-limit events (memory.events
 | **learned, no PSI** | 5/15/30 % | 138.2 / 221.8 / 168.4 | **1** (session died) | **1501 / 405 / 1280** |
 | **learned, with PSI** | 5/15/30 % | 142.7 / 152.8 / 171.9 | **0** | **0** |
 
-The no-PSI predictor, trained to the same offline accuracy class, shrank
-limits into oncoming bursts at every margin — thousands of limit collisions
-and one OOM-killed container. The with-PSI predictor made **zero** unsafe
-decisions at every margin, at headroom equal to or below the fixed and
-percentile baselines. This is the proposal's central claim materializing:
-the same architecture, differing only in PSI features, flips from unsafe to
-safe in closed-loop operation.
+The no-PSI predictor shrank limits into oncoming bursts at every margin
+(minimum applied limit 128–192 MiB against ~230 MiB bursts) and one
+container was OOM-killed. The with-PSI predictor kept higher limits
+(minimum 199–255 MiB) and had zero `max` events.
+
+**Correction (2026-12 audit of `decisions.jsonl`).** This does *not* show
+that PSI information made the controller safe. In all three with-PSI bursty
+sessions the live PSI input (`some.avg10`) was 0.00 at every step, and
+`time_under_pressure_frac` was 0 in all 22 sessions. The with-PSI LSTM
+simply learned a different function during training (it predicted ≥136 MiB
+during idle phases vs ≥63 MiB for the no-PSI model); it never reacted to
+pressure because there was none. The "limit collisions" are
+`memory.events:max` increments — reclaim at the limit, not OOMs — and only
+one OOM kill occurred across all 22 sessions. With one model seed and one
+session per cell, the result is **inconclusive** with respect to PSI.
 
 **Leak scenario (steady growth — the predictable case):** every controller
 stayed collision-free; the ranking is purely economic. With-PSI beat
@@ -139,14 +147,14 @@ The evidence supports a **refined version** of the proposal's hypothesis:
    with/without-PSI gaps are within ±6 % and inconsistent in sign. Stated
    plainly as a negative result for that narrow claim (§3 explains the
    structural reasons).
-2. **PSI decisively improves closed-loop memory-limit control on dynamic
-   workloads.** With identical architecture, training data rows, and
-   margins, the no-PSI controller produced 3,186 limit collisions and an
-   OOM kill on the bursty scenario while the with-PSI controller produced
-   zero, at comparable or lower headroom — and on the predictable leak
-   scenario, with-PSI was consistently cheaper at equal safety. The
-   proposal's operational success criteria — few OOMs and little wasted
-   headroom, simultaneously — are exactly where the PSI signal pays.
+2. **The closed-loop comparison is inconclusive about PSI** (see the §4
+   correction). The with-PSI controller was safer on the bursty scenario,
+   but its live PSI input was zero throughout, so the difference is a
+   model-fit difference from a single seed and single sessions, not
+   evidence that PSI information improves control. This motivated the v2
+   study (`docs/OOM_TRANSITION_REPORT.md`): predicting actual OOM events,
+   with real applications, repeated runs, and an explicit PSI ablation
+   against strong conventional metrics.
 3. Secondary findings: the percentile heuristic is a genuinely strong,
    hard-to-beat baseline (echoing Google Autopilot's production
    experience); reactive-PSI (Senpai-style) control is highly efficient at
@@ -154,9 +162,8 @@ The evidence supports a **refined version** of the proposal's hypothesis:
    the best offline predictor once parameter variety existed.
 
 In one sentence: **pressure-stall information is not a better ruler for
-predicting how much memory will be used — it is the difference between a
-limit controller that understands reclaim cost and one that walks
-containers into OOM kills.**
+predicting how much memory will be used; whether it helps anticipate and
+prevent OOM kills is the open question the v2 study tests.**
 
 ## 7. Generative AI declaration
 

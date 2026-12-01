@@ -182,6 +182,12 @@ with-PSI held lower (cheaper) headroom at every margin (62.3<68.8,
 (22 sessions + index), scored by `evaluation/closed_loop.py`. Status: ✅ —
 numbers reproduced independently from raw decision logs.
 
+**Correction (2026-12):** the same decision logs show the with-PSI sessions
+saw PSI `some.avg10` = 0.00 at every step, so the difference is a model-fit
+effect, not PSI information; "demand-above-limit" is `memory.events:max`
+(reclaim), not OOM. The result is inconclusive about PSI — see
+`docs/final_report.md` §4.
+
 **Risks worth knowing:**
 - Label saturates under tight limits with swap (D24) — a structural ceiling
   on what PSI could add to *this* label.

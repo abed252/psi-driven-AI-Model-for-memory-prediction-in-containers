@@ -12,11 +12,19 @@ varied-parameter collection (3,798 windows): multi-seed PSI ablation at
 every model rung with bootstrap CIs, parameter-shift and
 leave-one-workload-out generalization, error CDFs, and a 22-session live
 closed-loop comparison across safety margins. **Headline finding: PSI does
-not measurably improve offline peak-usage prediction, but it decisively
-improves closed-loop limit control — the no-PSI learned controller caused
-3,186 limit collisions and an OOM kill on dynamic workloads where the
-identical with-PSI controller had zero, at equal or lower headroom.** Full
-analysis and verdict: [`docs/final_report.md`](docs/final_report.md).
+not measurably improve offline peak-usage prediction. The closed-loop
+comparison is inconclusive about PSI:** the with-PSI learned controller was
+safer on the bursty scenario, but its live PSI input was 0.00 for every
+step of those sessions, so the difference reflects two different model fits
+(one seed, one session per cell), not PSI information. The "3,186 limit
+collisions" are `memory.events:max` reclaim events, not OOMs; one OOM kill
+occurred in 22 sessions. Full analysis: [`docs/final_report.md`](docs/final_report.md).
+
+**Current direction (v2): OOM prediction.** The project is pivoting to
+*does PSI improve early prediction and prevention of container OOM events in
+real applications (Redis, PostgreSQL)?* — see
+[`docs/OOM_TRANSITION_REPORT.md`](docs/OOM_TRANSITION_REPORT.md) and the
+pre-registered protocol [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md).
 
 ## What this project does
 
@@ -78,7 +86,7 @@ daemon is down.
 
 ## Workloads
 
-Five containerized workloads (stdlib-only Python, in `workloads/`), each with
+Six containerized workloads (stdlib-only Python, in `workloads/`), each with
 configurable parameters, a deterministic seed, a duration, and clean SIGTERM
 shutdown. Batches are driven by YAML configs (`configs/`):
 
@@ -89,6 +97,7 @@ shutdown. Batches are driven by YAML configs (`configs/`):
 | `file_burst` | repeatedly read a large file through the page cache | high usage, PSI low (reclaimable) |
 | `bursty` | allocate/touch/free cycles with idle gaps | oscillating usage and PSI |
 | `trace_replay` | track a memory-demand curve from a trace file (`workloads/traces/`) | follows the trace shape |
+| `mixed` | cycle a file through the page cache while slowly leaking anonymous memory | usage pinned at the limit, PSI rising underneath |
 
 Each run records full metadata (`meta.json`): run ID, workload, params, seed,
 image digest, limits, timings, exit code, OOM status (docker flag **and**
@@ -272,7 +281,7 @@ and model artifacts carry their full provenance.
 
 ```
 docs/                  proposal PDF, execution spec, traceability, progress, decisions
-workloads/             container-side scripts: 5 workloads + sampler.py + traces/
+workloads/             container-side scripts: 6 workloads + sampler.py + traces/
 docker/                Dockerfile.workloads (workload + sampler image)
 src/psi_memory/
   common/              logging, deterministic seeds, byte-unit parsing
