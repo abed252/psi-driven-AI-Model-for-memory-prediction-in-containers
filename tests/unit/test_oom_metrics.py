@@ -41,6 +41,20 @@ def test_too_early_alarm_is_both_false_alarm_and_miss():
     assert counts.detected == 0 and counts.false_alarms == 1
 
 
+def test_overlap_rule_credits_early_continuous_alarm():
+    # Deviation D37: an alarm running since e-50 is a detection, not a FA.
+    counts = m.run_counts("r", T, score_with_alarms((50, 99)), [99.5], tau=0.5,
+                          horizon_s=30, rule="overlap")
+    assert (counts.detected, counts.false_alarms) == (1, 0)
+    assert counts.lead_times == [49.5]
+
+
+def test_overlap_rule_still_flags_alarms_far_from_events():
+    counts = m.run_counts("r", T, score_with_alarms((10, 20), (80, 99)), [99.5],
+                          tau=0.5, horizon_s=30, rule="overlap")
+    assert (counts.detected, counts.false_alarms) == (1, 1)
+
+
 def test_alarm_without_event_counts_per_hour():
     counts = m.run_counts("r", T, score_with_alarms((10, 12), (40, 41)), [], tau=0.5,
                           horizon_s=30)

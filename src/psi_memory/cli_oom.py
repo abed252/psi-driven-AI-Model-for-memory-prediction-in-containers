@@ -70,17 +70,43 @@ def main_build_oom_dataset(argv: list[str] | None = None) -> int:
 
 
 def _print_summary(summary: dict) -> None:
-    print(f"\n== {summary['experiment']} ==")
-    print(f"{'model':<11}{'fs':<4}{'H':>4}{'events':>8}{'recall':>8}{'FA/h':>7}"
-          f"{'lead':>7}{'PR-AUC':>8}{'ECE':>7}")
+    print(f"\n== {summary['experiment']} ==   strict = pre-registered | overlap = D37")
+    print(f"{'model':<11}{'fs':<4}{'H':>4}{'events':>7}{'rec':>7}{'FA/h':>6}"
+          f"{'rec_ov':>8}{'FA/h_ov':>8}{'lead_ov':>8}{'PR-AUC':>8}{'ECE':>7}")
     for row in summary["table"]:
         print(f"{row['model']:<11}{row['feature_set']:<4}{row['horizon']:>4}"
-              f"{row['eval_events']:>8}{row['eval_recall']:>8.3f}{row['eval_fa_per_h']:>7.2f}"
-              f"{row['eval_lead_median_s']:>7.1f}{row['eval_pr_auc_mean']:>8.3f}"
+              f"{row['eval_events']:>7}{row['eval_recall']:>7.3f}{row['eval_fa_per_h']:>6.2f}"
+              f"{row['eval_recall_overlap']:>8.3f}{row['eval_fa_per_h_overlap']:>8.2f}"
+              f"{row['eval_lead_median_s_overlap']:>8.1f}{row['eval_pr_auc_mean']:>8.3f}"
               f"{row['eval_ece_mean']:>7.3f}")
+    sweep = summary.get("budget_sweep", [])
+    if sweep:
+        print("budget sweep (overlap rule; recall @ FA budget per hour):")
+        for key in sorted({(r["model"], r["feature_set"], r["horizon"]) for r in sweep}):
+            cells = [r for r in sweep if (r["model"], r["feature_set"], r["horizon"]) == key]
+            text = "  ".join(f"{r['budget_per_h']:g}/h:{r['recall']:.2f}({r['fa_per_h']:.1f})"
+                             for r in cells)
+            print(f"  {key[0]:<10} {key[1]:<3} H={key[2]:<3} {text}")
+    for comp in summary.get("pr_auc_comparisons", []):
+        lo, hi = comp["delta_pr_auc_ci"]
+        print(f"  {comp['model']:<6} H={comp['horizon']:<3} d_PR-AUC(CP-C) = "
+              f"{comp['delta_pr_auc']:+.3f} [{lo:+.3f}, {hi:+.3f}] -> {comp['verdict']}")
+    sweep = summary.get("budget_sweep", [])
+    if sweep:
+        print("budget sweep (overlap rule; recall @ FA budget per hour):")
+        for key in sorted({(r["model"], r["feature_set"], r["horizon"]) for r in sweep}):
+            cells = [r for r in sweep if (r["model"], r["feature_set"], r["horizon"]) == key]
+            text = "  ".join(f"{r['budget_per_h']:g}/h:{r['recall']:.2f}({r['fa_per_h']:.1f})"
+                             for r in cells)
+            print(f"  {key[0]:<10} {key[1]:<3} H={key[2]:<3} {text}")
+    for comp in summary.get("pr_auc_comparisons", []):
+        lo, hi = comp["delta_pr_auc_ci"]
+        print(f"  {comp['model']:<6} H={comp['horizon']:<3} d_PR-AUC(CP-C) = "
+              f"{comp['delta_pr_auc']:+.3f} [{lo:+.3f}, {hi:+.3f}] -> {comp['verdict']}")
     for comp in summary["comparisons"]:
         lo, hi = comp["delta_recall_ci"]
         print(f"  {comp['model']:<6} H={comp['horizon']:<3} {comp['scope']:<9} "
+              f"{comp['rule']:<8}"
               f"d_recall({comp['treatment']}-{comp['baseline']}) = "
               f"{comp['delta_recall']:+.3f} [{lo:+.3f}, {hi:+.3f}]  "
               f"d_FA/h = {comp['delta_fa_per_h']:+.2f}  -> {comp['verdict']}")

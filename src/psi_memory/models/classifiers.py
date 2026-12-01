@@ -105,6 +105,56 @@ def fit_learned(name: str, train: pd.DataFrame, val: pd.DataFrame, label: str,
     return FittedModel(name, model, calibrator, columns, params)
 
 
+def oof_folds(frame: pd.DataFrame, n_folds: int, seed: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Grouped (config cell), scenario-stratified folds over a train+val frame."""
+    from sklearn.model_selection import StratifiedGroupKFold
+
+    groups = frame["config_cell"].to_numpy()
+    strata = frame["scenario"].astype(str).to_numpy()
+    n_folds = max(2, min(n_folds, len(set(groups))))
+    splitter = StratifiedGroupKFold(n_splits=n_folds, shuffle=True, random_state=seed)
+    return list(splitter.split(np.zeros(len(frame)), strata, groups))
+
+
+def fit_learned_oof(name: str, trainval: pd.DataFrame, label: str, columns: list[str],
+                    seed: int, n_folds: int = 5) -> tuple[FittedModel, np.ndarray]:
+    """Nested validation (D38): out-of-fold scores over train+val select the
+    grid point and fit the calibrator; the final model is refit on all of
+    train+val. Returns (final model, OOF raw scores aligned to trainval)."""
+    from sklearn.metrics import average_precision_score
+
+    y = trainval[label].to_numpy(int)
+    X = _clean(trainval[columns].to_numpy(dtype=float))
+    folds = oof_folds(trainval, n_folds, seed)
+    best = None
+    for params in GRIDS[name]:
+        oof = np.full(len(trainval), np.nan)
+        for fit_idx, pred_idx in folds:
+            keep = fit_idx[y[fit_idx] >= 0]
+            if len(set(y[keep])) < 2:
+                continue
+            pos_weight = (len(keep) - y[keep].sum()) / max(1, y[keep].sum())
+            model = make_classifier(name, params, seed, pos_weight)
+            model.fit(X[keep], y[keep])
+            oof[pred_idx] = model.predict_proba(X[pred_idx])[:, 1]
+        labeled = (y >= 0) & np.isfinite(oof)
+        score = (average_precision_score(y[labeled], oof[labeled])
+                 if labeled.any() and 0 < y[labeled].sum() < labeled.sum() else 0.0)
+        if best is None or score > best[0]:
+            best = (score, params, oof)
+    _, params, oof = best
+    keep = y >= 0
+    pos_weight = (keep.sum() - y[keep].sum()) / max(1, y[keep].sum())
+    final = make_classifier(name, params, seed, pos_weight)
+    final.fit(X[keep], y[keep])
+    labeled = keep & np.isfinite(oof)
+    calibrator = None
+    if labeled.any() and 0 < y[labeled].sum() < labeled.sum():
+        calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
+        calibrator.fit(oof[labeled], y[labeled])
+    return FittedModel(name, final, calibrator, columns, params), np.nan_to_num(oof, nan=0.0)
+
+
 def rule_score(name: str, frame: pd.DataFrame) -> np.ndarray:
     if name == "usage_rule":
         return frame["usage_ratio__last"].to_numpy(float)

@@ -51,7 +51,33 @@ class FittedGRU:
         return calibrator.predict(raw) if calibrator is not None else raw
 
 
-def fit_gru(X: np.ndarray, y: np.ndarray, train_idx: np.ndarray, val_idx: np.ndarray,
+def fit_gru_oof(X: np.ndarray, y: np.ndarray, trainval, all_signals: list[str],
+                feature_set: str, normalized: bool, seed: int, horizons: list[float],
+                n_folds: int = 5, epochs: int = 12) -> tuple["FittedGRU", np.ndarray]:
+    """Nested validation for the GRU (D38): fixed-epoch training (no early
+    stopping, so OOF scores are not tuned on themselves), OOF raw scores over
+    train+val for thresholds and calibration, final refit on train+val."""
+    from psi_memory.models.classifiers import oof_folds
+
+    index = trainval.index.to_numpy()
+    oof = np.zeros((len(index), y.shape[1]))
+    for fit_idx, pred_idx in oof_folds(trainval, n_folds, seed):
+        fold = fit_gru(X, y, index[fit_idx], None, all_signals, feature_set, normalized,
+                       seed, horizons, epochs=epochs, patience=epochs)
+        oof[pred_idx] = fold.raw(X[index[pred_idx]])
+    final = fit_gru(X, y, index, None, all_signals, feature_set, normalized, seed,
+                    horizons, epochs=epochs, patience=epochs)
+    for j in range(len(horizons)):
+        yj = y[index, j]
+        keep = yj >= 0
+        if keep.any() and 0 < yj[keep].sum() < keep.sum():
+            calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
+            calibrator.fit(oof[keep, j], yj[keep])
+            final.calibrators[j] = calibrator
+    return final, oof
+
+
+def fit_gru(X: np.ndarray, y: np.ndarray, train_idx: np.ndarray, val_idx: np.ndarray | None,
             all_signals: list[str], feature_set: str, normalized: bool, seed: int,
             horizons: list[float], epochs: int = 25, patience: int = 4,
             batch_size: int = 256, lr: float = 2e-3) -> FittedGRU:
@@ -70,7 +96,7 @@ def fit_gru(X: np.ndarray, y: np.ndarray, train_idx: np.ndarray, val_idx: np.nda
         return torch.from_numpy(x), torch.from_numpy(y[idx].astype(np.float32))
 
     xtr, ytr = tensors(train_idx)
-    xva, yva = tensors(val_idx)
+    xva, yva = tensors(val_idx) if val_idx is not None else (None, None)
     mask_tr = ytr >= 0
     pos = (ytr.clamp(min=0) * mask_tr).sum(0)
     neg = ((1 - ytr.clamp(min=0)) * mask_tr).sum(0)
@@ -94,6 +120,8 @@ def fit_gru(X: np.ndarray, y: np.ndarray, train_idx: np.ndarray, val_idx: np.nda
             loss = masked_loss(model(xtr[batch]), ytr[batch])
             loss.backward()
             optimizer.step()
+        if xva is None:
+            continue  # fixed-epoch training (nested validation, D38)
         model.eval()
         with torch.no_grad():
             val_loss = float(masked_loss(model(xva), yva))
@@ -108,6 +136,8 @@ def fit_gru(X: np.ndarray, y: np.ndarray, train_idx: np.ndarray, val_idx: np.nda
         model.load_state_dict(best_state)
 
     fitted = FittedGRU(model, mean, std, indices, [None] * len(horizons), horizons)
+    if val_idx is None:
+        return fitted
     raw_val = fitted.raw(X[val_idx])
     for j in range(len(horizons)):
         yv = y[val_idx, j]

@@ -49,30 +49,51 @@ def episodes(t: np.ndarray, alarm: np.ndarray, merge_gap_s: float = MERGE_GAP_S
     return [(s, e) for s, e in out]
 
 
+DETECTION_RULES = ("strict", "overlap")
+
+
 def run_counts(run_id: str, t: np.ndarray, score: np.ndarray, events: list[float],
                tau: float, horizon_s: float, interval_s: float = 1.0,
-               min_lead_s: float = MIN_LEAD_S, merge_gap_s: float = MERGE_GAP_S
-               ) -> RunCounts:
+               min_lead_s: float = MIN_LEAD_S, merge_gap_s: float = MERGE_GAP_S,
+               rule: str = "strict") -> RunCounts:
+    """Per-run event counts under a detection rule.
+
+    strict (pre-registered): an episode must START in [e - H, e - min_lead];
+        an episode is false if no event lies in (start, start + H].
+    overlap (deviation D37): e is detected if any alarm is active in
+        [e - H, e - min_lead] (lead = e - start of that episode); an episode
+        is false if no event lies in (start, end + H].
+    """
     order = np.argsort(t)
     t, score = np.asarray(t, float)[order], np.asarray(score, float)[order]
-    eps = episodes(t, score >= tau, merge_gap_s)
+    alarm = score >= tau
+    eps = episodes(t, alarm, merge_gap_s)
     starts = np.array([s for s, _ in eps])
     events_arr = np.sort(np.asarray(events, dtype=float))
     n_events = detected = non_evaluable = 0
     leads = []
     for e in events_arr:
         lo, hi = e - horizon_s, e - min_lead_s
-        if not np.any((t >= lo) & (t <= hi)):
+        in_window = (t >= lo) & (t <= hi)
+        if not np.any(in_window):
             non_evaluable += 1
             continue
         n_events += 1
-        hits = starts[(starts >= lo) & (starts <= hi)] if starts.size else starts
-        if hits.size:
-            detected += 1
-            leads.append(float(e - hits.min()))
+        if rule == "strict":
+            hits = starts[(starts >= lo) & (starts <= hi)] if starts.size else starts
+            if hits.size:
+                detected += 1
+                leads.append(float(e - hits.min()))
+        else:
+            if np.any(alarm & in_window):
+                first = t[alarm & in_window].min()
+                start = max(s for s, end in eps if s <= first <= end)
+                detected += 1
+                leads.append(float(e - start))
     false_alarms = 0
-    for s in starts:
-        if not np.any((events_arr > s) & (events_arr <= s + horizon_s)):
+    for s, end in eps:
+        reach = s + horizon_s if rule == "strict" else end + horizon_s
+        if not np.any((events_arr > s) & (events_arr <= reach)):
             false_alarms += 1
     return RunCounts(run_id, n_events, detected, false_alarms,
                      len(t) * interval_s / 3600.0, leads, non_evaluable)
@@ -96,36 +117,38 @@ def aggregate(counts: list[RunCounts]) -> dict:
 
 
 def event_level(groups: list[tuple[str, np.ndarray, np.ndarray, list[float]]],
-                tau: float, horizon_s: float) -> tuple[dict, list[RunCounts]]:
+                tau: float, horizon_s: float, rule: str = "strict"
+                ) -> tuple[dict, list[RunCounts]]:
     """groups: [(run_id, t, score, events)] -> (aggregate, per-run counts)."""
-    counts = [run_counts(r, t, s, e, tau, horizon_s) for r, t, s, e in groups]
+    counts = [run_counts(r, t, s, e, tau, horizon_s, rule=rule) for r, t, s, e in groups]
     return aggregate(counts), counts
 
 
 def select_threshold(groups, horizon_s: float, budget_per_h: float = FA_BUDGET_PER_H,
-                     n_candidates: int = 200) -> float:
-    """Lowest threshold (max recall) whose FA/h on these groups is <= budget."""
+                     n_candidates: int = 200, rule: str = "strict") -> float:
+    """Threshold with the best recall whose FA/h on these groups is <= budget
+    (ties -> the highest such threshold)."""
     scores = np.concatenate([s for _, _, s, _ in groups]) if groups else np.array([])
     finite = scores[np.isfinite(scores)]
     if finite.size == 0:
         return float("inf")
     candidates = np.unique(np.quantile(finite, np.linspace(0.0, 1.0, n_candidates)))
-    best = float("inf")
+    best, best_recall = float("inf"), -1.0
     for tau in sorted(candidates, reverse=True):
-        summary, _ = event_level(groups, tau, horizon_s)
-        if summary["fa_per_h"] <= budget_per_h:
-            best = float(tau)
-        else:
-            break  # FA/h grows (weakly) as tau decreases
+        summary, _ = event_level(groups, tau, horizon_s, rule)
+        recall = summary["recall"] if np.isfinite(summary["recall"]) else 0.0
+        if summary["fa_per_h"] <= budget_per_h and recall > best_recall:
+            best, best_recall = float(tau), recall
     return best
 
 
-def detection_curve(groups, horizon_s: float, n_points: int = 40) -> list[dict]:
+def detection_curve(groups, horizon_s: float, n_points: int = 40,
+                    rule: str = "strict") -> list[dict]:
     scores = np.concatenate([s for _, _, s, _ in groups])
     finite = scores[np.isfinite(scores)]
     points = []
     for tau in np.unique(np.quantile(finite, np.linspace(0.5, 1.0, n_points))):
-        summary, _ = event_level(groups, float(tau), horizon_s)
+        summary, _ = event_level(groups, float(tau), horizon_s, rule)
         points.append({"tau": float(tau), "recall": summary["recall"],
                        "fa_per_h": summary["fa_per_h"]})
     return points
@@ -221,6 +244,45 @@ def paired_bootstrap(counts_a: list[list[RunCounts]], counts_b: list[list[RunCou
         "n_boot": n_boot, "n_runs": len(rows_all),
         "n_events_unique_runs": int(sum(1 for r in rows_all if r[0] > 0)),
     }
+
+
+def paired_pr_auc_bootstrap(windows_a: list[dict], windows_b: list[dict],
+                            n_boot: int = 500, seed: int = 0, alpha: float = 0.05) -> dict:
+    """Delta PR-AUC (B - A), cluster bootstrap over unique runs.
+
+    windows_x[k] = {"run_id": [...], "y": [...], "score": [...]} for replicate
+    k; A and B share rows. PR-AUC is computed per replicate and averaged.
+    """
+    from sklearn.metrics import average_precision_score
+
+    reps = []
+    for wa, wb in zip(windows_a, windows_b):
+        runs = np.asarray(wa["run_id"])
+        reps.append((runs, np.asarray(wa["y"]), np.asarray(wa["score"]),
+                     np.asarray(wb["score"])))
+    unique = sorted({r for runs, *_ in reps for r in runs})
+    rep_rows = [[np.flatnonzero(runs == r) for r in unique] for runs, *_ in reps]
+
+    def delta(weights: np.ndarray) -> float:
+        diffs = []
+        for (runs, y, sa, sb), rows in zip(reps, rep_rows):
+            idx = np.concatenate([np.repeat(rows[i], int(w)) for i, w in enumerate(weights)
+                                  if w and len(rows[i])] or [np.empty(0, int)])
+            if idx.size == 0 or y[idx].min() == y[idx].max():
+                continue
+            diffs.append(average_precision_score(y[idx], sb[idx])
+                         - average_precision_score(y[idx], sa[idx]))
+        return float(np.mean(diffs)) if diffs else np.nan
+
+    point = delta(np.ones(len(unique)))
+    rng = np.random.default_rng(seed)
+    samples = np.array([delta(np.bincount(rng.integers(0, len(unique), len(unique)),
+                                          minlength=len(unique))) for _ in range(n_boot)])
+    lo, hi = 100 * alpha / 2, 100 * (1 - alpha / 2)
+    return {"delta_pr_auc": point,
+            "delta_pr_auc_ci": [float(np.nanpercentile(samples, lo)),
+                                float(np.nanpercentile(samples, hi))],
+            "n_runs": len(unique), "n_boot": n_boot}
 
 
 def verdict(ci: list[float]) -> str:

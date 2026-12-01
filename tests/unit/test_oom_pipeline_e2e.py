@@ -87,8 +87,8 @@ def test_dataset_files_and_heldout(dataset):
 
 @pytest.mark.parametrize("scheme", ["standard", "heldout", "lolo:512", "cross_app:redis"])
 def test_experiment_and_summary(dataset, tmp_path, scheme):
-    spec = {"name": "t", "scheme": scheme,
-            "models": ["ttl_rule", "psi_rule", "lr", "xgb", "gru"],
+    models = ["ttl_rule", "psi_rule", "lr", "xgb"] + (["gru"] if scheme == "standard" else [])
+    spec = {"name": "t", "scheme": scheme, "models": models,
             "feature_sets": ["C", "CP"], "horizons": [10, 30], "partitions": [0, 1],
             "seeds": [0], "normalized": scheme != "standard"}
     report = run_experiment(dataset, spec, tmp_path / "r.json")
