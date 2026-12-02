@@ -205,15 +205,51 @@ def check_container_cgroup(report: EnvReport) -> None:
         probe.stop_container(name)
 
 
+PSI_BASED_KILLERS = ("systemd-oomd", "earlyoom", "oomd")
+
+
+def check_oom_attribution(report: EnvReport) -> None:
+    """Native-Linux checks needed for trustworthy OOM labels.
+
+    A userspace PSI-based killer (systemd-oomd, earlyoom) would kill on PSI
+    itself — a direct confound for a PSI-vs-OOM study — and attribution of
+    kernel OOM kills needs the kernel log.
+    """
+    procs = run_docker(
+        "run", "--rm", "--pid=host", probe.PROBE_IMAGE, "sh", "-c",
+        "cat /proc/[0-9]*/comm 2>/dev/null | sort -u",
+        check=False, timeout=120,
+    )
+    running = set(procs.stdout.split())
+    killers = sorted(k for k in PSI_BASED_KILLERS if k in running)
+    report.add(
+        "host.psi_killers", "fail" if killers else "pass",
+        f"userspace OOM killers running: {', '.join(killers)}" if killers
+        else "no userspace PSI/OOM killer running",
+        running=killers,
+    )
+    kmsg = run_docker("run", "--rm", "--privileged", probe.PROBE_IMAGE,
+                      "dmesg", check=False, timeout=120)
+    report.add(
+        "host.kernel_log", "pass" if kmsg.returncode == 0 and kmsg.stdout else "fail",
+        "kernel log readable from a privileged container" if kmsg.returncode == 0
+        else f"kernel log not readable: {kmsg.stderr.strip()}",
+    )
+
+
 def validate_environment(skip_docker: bool = False) -> EnvReport:
     report = new_report()
     check_host(report)
+    driver = None
     if skip_docker:
         report.add("docker", "skip", "docker checks skipped (--skip-docker)")
     else:
         cgroup_v2 = check_docker(report)
         if cgroup_v2:
+            driver = probe.cgroup_driver()
             check_vm_psi_and_swap(report)
             check_container_cgroup(report)
-    report.add("docker_desktop.limitations", "warn", DOCKER_DESKTOP_LIMITATIONS)
+            check_oom_attribution(report)
+    if driver != "systemd":
+        report.add("docker_desktop.limitations", "warn", DOCKER_DESKTOP_LIMITATIONS)
     return report

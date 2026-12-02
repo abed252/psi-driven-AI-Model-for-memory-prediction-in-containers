@@ -1,0 +1,25 @@
+# E6 smoke test (mechanics only, not analysed): 1 repeat, 2 policies.
+dataset: data/processed/oom_all
+base_seed: 9000
+parallel: 2
+
+policies:
+  none: {artifact: null}
+  ml_CP: {model: xgb, feature_set: CP, horizon: 30, normalized: true,
+          artifact: artifacts/models/oom/policy_xgb_CP.joblib}
+
+controller_config:
+  controller: {interval_s: 1.0, history_samples: 30}
+  safety: {floor_mib: 16, hysteresis_mib: 4, min_write_interval_s: 2}
+  oom_risk: {boost_frac: 0.25, budget_frac: 1.5, cooldown_s: 30}
+
+scenarios:
+  - app: redis
+    scenario: R5_transient
+    intended_class: oom
+    repeats: 1
+    duration_s: 240
+    memory_limit: 768m
+    memory_swap: 768m
+    load: {prefill_mib: 230, burst_mib: 580, burst_growth_mib: 0, burst_s: 40,
+           hold_s: 20, idle_s: 30, start_delay_s: 60}

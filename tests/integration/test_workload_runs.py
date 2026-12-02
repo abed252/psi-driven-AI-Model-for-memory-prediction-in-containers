@@ -11,7 +11,7 @@ import pytest
 
 from psi_memory.environment.docker_cli import run_docker
 from psi_memory.workloads.config import RunSpec
-from psi_memory.workloads.runner import execute_run
+from psi_memory.workloads.runner import KEEPALIVE_S, execute_run
 
 pytestmark = pytest.mark.docker
 
@@ -55,7 +55,9 @@ def test_steady_run_end_to_end(tmp_path):
     assert len(samples) >= 10  # ~10 s at 0.5 s interval, generous
     monos = [s["mono"] for s in samples]
     assert all(b > a for a, b in zip(monos, monos[1:]))
-    assert all(s["current"] > 32 * 1024 * 1024 for s in samples[4:])
+    # The keep-alive tail (workload exited, cgroup still alive) holds no memory.
+    tail = int((KEEPALIVE_S + 1) / 0.5)
+    assert all(s["current"] > 32 * 1024 * 1024 for s in samples[4:-tail])
 
     # Metadata must satisfy every spec-required field.
     for field in ("run_id", "workload", "params", "seed", "image_digest",
@@ -95,6 +97,18 @@ def test_leak_run_records_growth_and_oom(tmp_path):
     assert max(currents) > currents[0]  # growth was captured
     assert meta["oom_observed"] is True
     assert meta["exit_code"] not in (0, None)
+
+    # D29: the OOM must be seen by all three independent channels, agreeing
+    # on the time to within a second, and attributed to the target cgroup.
+    events = meta["attribution"]["events"]
+    assert len(events) >= 1
+    first = events[0]
+    assert first["attribution"] == "memcg_target"
+    assert first["confirmed"] is True
+    assert first["sources"] == ["docker", "kernel", "sampler"]
+    assert first["ts_spread_s"] < 1.0
+    assert meta["observed_class"] == "oom"
+    assert meta["attribution"]["invalid_reason"] is None
 
 
 def test_memory_high_applied(tmp_path):

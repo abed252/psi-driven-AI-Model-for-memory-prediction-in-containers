@@ -1,5 +1,25 @@
 # Project Walkthrough
 
+> **v2 update (2026-12-02).** The project continued as a study of early OOM
+> prediction with real applications; see
+> [`docs/final_report.md`](final_report.md). Headline: PSI does not improve
+> early warning of container OOM kills over strong conventional cgroup
+> metrics (primary Δrecall −0.023 [−0.052, 0.000]).
+>
+> | v2 component | Status | Where |
+> |---|---|---|
+> | Native-Linux environment (Lima VM, systemd driver, swap, no oomd) | ✅ | README v2, `environment/validate.py` |
+> | Three-channel OOM capture + attribution | ✅ | `workloads/sampler.py`, `workloads/kmsg_watch.py`, `events/` |
+> | Redis/PostgreSQL scenarios + seeded load generators | ✅ | `apps/`, `loadgen/`, `scripts/gen_collection_configs.py` |
+> | OOM labels, U/C/C+P/P features, grouped splits | ✅ | `dataset/oom_labels.py`, `dataset/oom_builder.py` |
+> | Rules, LR/RF/XGB/GRU, nested validation, cluster bootstrap | ✅ | `models/classifiers.py`, `models/oom_sequence.py`, `models/oom_ablation.py`, `models/oom_metrics.py` |
+> | Generalization + strata (E3/E4/E7) | ✅ | `models/oom_ablation.py`, `evaluation/oom_strata.py` |
+> | OOM-risk controller + E6 live sessions | ✅ | `controller/policies.py`, `evaluation/oom_closed_loop.py` |
+> | Tests | ✅ 221 unit + 14 Docker | `scripts/run_tests.sh` |
+>
+> The v1 walkthrough below is kept unchanged except for the closed-loop
+> correction.
+
 Concise companion to the interactive page at
 [`docs/project-walkthrough/index.html`](project-walkthrough/index.html) (open
 it directly in a browser — it's self-contained, no server needed). Every
@@ -29,7 +49,7 @@ rows, splits, and hyperparameters.
 
 | | Result |
 |---|---|
-| **Offline prediction** | PSI does **not** measurably help. Gaps are ±6%, inconsistent in sign, inside seed noise for the best model. Structural reasons documented in `docs/final_report.md` §3 (label saturation under tight limits; peak usage is already largely predictable from the usage slope). |
+| **Offline prediction** | PSI does **not** measurably help. Gaps are ±6%, inconsistent in sign, inside seed noise for the best model. Structural reasons documented in `docs/final_report_v1.md` §3 (label saturation under tight limits; peak usage is already largely predictable from the usage slope). |
 | **Closed-loop control** | PSI is **decisive**. Identical architecture and margins: a learned controller *without* PSI caused 3,186 limit collisions + 1 OOM kill on a dynamic workload; the same controller *with* PSI caused zero, at equal or lower headroom cost. |
 
 Status: ✅ both halves, numbers verified byte-exact against
@@ -181,6 +201,12 @@ with-PSI held lower (cheaper) headroom at every margin (62.3<68.8,
 88.2<107.6, 132.3<145.9 MiB). Source: `artifacts/controller/closed_loop/`
 (22 sessions + index), scored by `evaluation/closed_loop.py`. Status: ✅ —
 numbers reproduced independently from raw decision logs.
+
+**Correction (2026-12):** the same decision logs show the with-PSI sessions
+saw PSI `some.avg10` = 0.00 at every step, so the difference is a model-fit
+effect, not PSI information; "demand-above-limit" is `memory.events:max`
+(reclaim), not OOM. The result is inconclusive about PSI — see
+`docs/final_report_v1.md` §4.
 
 **Risks worth knowing:**
 - Label saturates under tight limits with swap (D24) — a structural ceiling

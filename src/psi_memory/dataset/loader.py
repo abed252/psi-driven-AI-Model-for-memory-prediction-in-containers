@@ -19,8 +19,10 @@ log = logging.getLogger(__name__)
 MIB = 1024 * 1024
 
 # memory.stat fields carried into the dataset (memory information that a
-# usage-only system would also have; PSI stays strictly separate).
-STAT_FIELDS = ("anon", "file")
+# usage-only system would also have; PSI stays strictly separate). The
+# reclaim counters feed the v2 "strong conventional" feature group (D30).
+STAT_FIELDS = ("anon", "file", "pgscan", "pgsteal", "pgmajfault",
+               "workingset_refault_anon", "workingset_refault_file")
 
 
 class RawDataError(ValueError):
@@ -39,6 +41,7 @@ def _row(sample: dict) -> dict:
     psi = sample.get("pressure") or {}
     some, full = psi.get("some", {}), psi.get("full", {})
     events = sample.get("events") or {}
+    events_local = sample.get("events_local") or events
     stat = sample.get("stat") or {}
     limit = sample.get("max")
     high = sample.get("high")
@@ -62,6 +65,8 @@ def _row(sample: dict) -> dict:
         "ev_oom_kill": events.get("oom_kill"),
         "ev_max": events.get("max"),
         "ev_high": events.get("high"),
+        "evl_max": events_local.get("max"),
+        "evl_high": events_local.get("high"),
         **{f"stat_{k}": stat.get(k) for k in STAT_FIELDS},
     }
 

@@ -12,13 +12,114 @@ varied-parameter collection (3,798 windows): multi-seed PSI ablation at
 every model rung with bootstrap CIs, parameter-shift and
 leave-one-workload-out generalization, error CDFs, and a 22-session live
 closed-loop comparison across safety margins. **Headline finding: PSI does
-not measurably improve offline peak-usage prediction, but it decisively
-improves closed-loop limit control — the no-PSI learned controller caused
-3,186 limit collisions and an OOM kill on dynamic workloads where the
-identical with-PSI controller had zero, at equal or lower headroom.** Full
-analysis and verdict: [`docs/final_report.md`](docs/final_report.md).
+not measurably improve offline peak-usage prediction. The closed-loop
+comparison is inconclusive about PSI:** the with-PSI learned controller was
+safer on the bursty scenario, but its live PSI input was 0.00 for every
+step of those sessions, so the difference reflects two different model fits
+(one seed, one session per cell), not PSI information. The "3,186 limit
+collisions" are `memory.events:max` reclaim events, not OOMs; one OOM kill
+occurred in 22 sessions. v1 analysis: [`docs/final_report_v1.md`](docs/final_report_v1.md).
 
-## What this project does
+**Current direction (v2): OOM prediction.** The project is pivoting to
+*does PSI improve early prediction and prevention of container OOM events in
+real applications (Redis, PostgreSQL)?* — see
+[`docs/OOM_TRANSITION_REPORT.md`](docs/OOM_TRANSITION_REPORT.md) and the
+pre-registered protocol [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md).
+
+## v2 — PSI and early prediction of container OOM kills
+
+**Question.** Does Linux PSI, added to strong conventional cgroup metrics,
+improve early prediction of *actual* container OOM kills in real
+applications, and can such predictions prevent OOM kills without excessive
+memory? Protocol fixed before data collection:
+[`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md); design and audit:
+[`docs/OOM_TRANSITION_REPORT.md`](docs/OOM_TRANSITION_REPORT.md); results:
+[`docs/final_report.md`](docs/final_report.md).
+
+**Result (140 runs, 140 confirmed OOM kills, test split):** adding PSI to
+strong conventional cgroup metrics does **not** improve early OOM warning.
+The pre-registered endpoint (XGBoost, H = 30 s, recall at ≤ 2 false
+alarms/h) changes by −0.023 [95 % CI −0.052, 0.000], "no evidence of
+benefit", and the picture is the same across models, horizons, swap
+settings, memory mechanisms, unseen limits and applications. Early warning
+itself is hard:
+- the best models catch ~20 % of OOMs ≥ 5 s ahead at 2 FA/h, and ~75 % at
+  ~1 false alarm per run;
+- none catches a swap-off OOM at the primary operating point.
+
+In live closed-loop tests (E6), no warning policy ever acted at the
+pre-registered operating point. At a looser, post-hoc point the ML policies
+prevented Redis transient OOMs, but static +25 % over-provisioning did as
+well with less memory.
+
+Full report: [`docs/final_report.md`](docs/final_report.md).
+
+**What v2 adds on top of v1:**
+- real applications (Redis 7.4, PostgreSQL 16) driven by seeded load
+  generators;
+- OOM ground truth from three independent channels: 10 Hz `memory.events`,
+  `docker events`, and the kernel log, merged into *confirmed*,
+  attributed events (memcg-target / parent / global);
+- multi-horizon OOM labels (10/30/60 s) with post-event cooldown and
+  censoring;
+- feature sets U / C / C+P / P, where C is the strong conventional baseline;
+- configuration-cell grouped splits and a held-out memory limit;
+- rule baselines and LR/RF/XGBoost/GRU classifiers;
+- event-level metrics (recall at <= 2 false alarms/h, lead time) with a
+  cluster bootstrap;
+- a live OOM-risk controller (E6).
+
+### Environment (v2)
+
+| Requirement | Validated setup |
+|---|---|
+| Native Linux kernel, cgroup v2 | Ubuntu 26.04 LTS VM via Lima (Apple Virtualization), kernel 7.0, arm64, 10 vCPU, 24 GiB |
+| Docker Engine (not Desktop), systemd cgroup driver | Docker 29.10.1; container cgroups at `system.slice/docker-<id>.scope` |
+| Explicit swap | 8 GiB swap file; each run sets swap via `--memory-swap` |
+| No userspace PSI/OOM killer | `systemd-oomd`/`earlyoom` absent (`psi-validate-env` fails otherwise) |
+| Python 3.11 | 3.11.18 (uv) in `~/psi-venv` inside the VM |
+
+### Setup (macOS host)
+
+```bash
+brew install lima
+limactl create --name=psi --vm-type=vz --cpus=10 --memory=24 --disk=80 \
+  --mount-only "$PWD:w" --mount-type=virtiofs template:docker-rootful
+limactl start psi
+limactl shell psi sudo sh -c 'fallocate -l 8G /swapfile && chmod 600 /swapfile && \
+  mkswap /swapfile && swapon /swapfile && echo "/swapfile none swap sw 0 0" >> /etc/fstab'
+limactl shell --workdir "$PWD" psi
+# inside the VM:
+curl -LsSf https://astral.sh/uv/install.sh | sh && uv python install 3.11
+uv venv --python 3.11 ~/psi-venv && source ~/psi-venv/bin/activate
+uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install -r requirements/dev.txt && uv pip install -e .
+```
+
+### v2 commands
+
+| Command | What it does |
+|---|---|
+| `scripts/run_v2_pipeline.sh all` | The whole study: validate, build images, E0, collect, dataset, offline experiments, closed loop, figures |
+| `psi-run --config configs/collection_redis.yaml --data-dir data/raw/redis` | Collect application runs (resumable; `parallel` slots from the config) |
+| `psi-feasibility --data-dir data/raw/e0` | E0 gate: reproducible, confirmed OOMs and pressure-without-OOM runs |
+| `psi-build-oom-dataset --raw-dir ... --out data/processed/oom_all` | OOM-labeled windows, grouped splits, quality gates |
+| `psi-oom-experiment --dataset data/processed/oom_all [--include-test]` | Experiments E1-E5/E7 from `configs/models_oom.yaml`, with summaries and paired comparisons |
+| `psi-oom-ablate --dataset ... --models xgb --feature-sets C CP` | One ad-hoc experiment |
+| `psi-oom-closed-loop --config configs/controller_oom.yaml` | E6: export policy artifacts and run live OOM-prevention sessions |
+| `scripts/run_tests.sh [--unit-only]` | Test suite inside the VM |
+
+Raw v2 data layout (`data/raw/<dir>/<run_id>/`):
+- `samples.jsonl`: 1 Hz metrics, plus `events_local`, `oom_group`, `nprocs`;
+- `events.jsonl`: 10 Hz `memory.events` changes;
+- `host.jsonl`: system-wide PSI, meminfo, vmstat;
+- `docker_events.jsonl` and `kmsg.jsonl`: the other two evidence channels;
+- `app.log`, `loadgen.jsonl` (client throughput/latency/errors; never
+  features), `loadgen.log`;
+- `meta.json`: run spec, config cell, image digests, attribution, observed
+  class.
+
+## What this project does (v1)
 
 Container memory limits are usually set from raw usage, which is ambiguous:
 90% usage may be freely-reclaimable page cache (healthy) or a leaking heap
@@ -78,7 +179,7 @@ daemon is down.
 
 ## Workloads
 
-Five containerized workloads (stdlib-only Python, in `workloads/`), each with
+Six containerized workloads (stdlib-only Python, in `workloads/`), each with
 configurable parameters, a deterministic seed, a duration, and clean SIGTERM
 shutdown. Batches are driven by YAML configs (`configs/`):
 
@@ -89,6 +190,7 @@ shutdown. Batches are driven by YAML configs (`configs/`):
 | `file_burst` | repeatedly read a large file through the page cache | high usage, PSI low (reclaimable) |
 | `bursty` | allocate/touch/free cycles with idle gaps | oscillating usage and PSI |
 | `trace_replay` | track a memory-demand curve from a trace file (`workloads/traces/`) | follows the trace shape |
+| `mixed` | cycle a file through the page cache while slowly leaking anonymous memory | usage pinned at the limit, PSI rising underneath |
 
 Each run records full metadata (`meta.json`): run ID, workload, params, seed,
 image digest, limits, timings, exit code, OOM status (docker flag **and**
@@ -272,7 +374,7 @@ and model artifacts carry their full provenance.
 
 ```
 docs/                  proposal PDF, execution spec, traceability, progress, decisions
-workloads/             container-side scripts: 5 workloads + sampler.py + traces/
+workloads/             container-side scripts: 6 workloads + sampler.py + traces/
 docker/                Dockerfile.workloads (workload + sampler image)
 src/psi_memory/
   common/              logging, deterministic seeds, byte-unit parsing

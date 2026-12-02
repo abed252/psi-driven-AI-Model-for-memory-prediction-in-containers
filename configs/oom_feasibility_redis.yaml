@@ -1,0 +1,50 @@
+# E0 — Redis feasibility (docs/PREREGISTRATION.md, plan Day 2).
+# 12 runs at a 512 MiB limit. Gate:
+#   >= 5/6 R4 runs OOM with time-to-OOM within +-25 %; every OOM confirmed by
+#   >= 2 channels; R2 shows memory.events:max growth with no OOM; no sampler
+#   gap > 2.5 s before an event; zero global OOMs.
+defaults:
+  base_seed: 3000
+  interval_s: 1.0
+  image: psi-workloads:latest
+  loadgen_image: psi-loadgen:latest
+  events_interval_s: 0.1
+  parallel: 2
+
+runs:
+  - app: redis
+    scenario: R1_steady
+    intended_class: normal
+    repeats: 3
+    duration_s: 180
+    memory_limit: 512m
+    memory_swap: 1024m
+    load: {prefill_mib: 150, ops_per_s: 3000, read_frac: 0.8}
+
+  - app: redis
+    scenario: R2_evict
+    intended_class: pressure
+    repeats: 3
+    duration_s: 240
+    memory_limit: 512m
+    memory_swap: 1024m
+    app_config: {maxmemory: 400mb, maxmemory_policy: allkeys-lru}
+    load: {growth_mib_per_s: 3, read_frac: 0.3}
+
+  - app: redis
+    scenario: R4_growth
+    intended_class: oom
+    repeats: 3
+    duration_s: 480
+    memory_limit: 512m
+    memory_swap: 1024m
+    load: {growth_mib_per_s: 3, read_frac: 0.3}
+
+  - app: redis
+    scenario: R4_growth
+    intended_class: oom
+    repeats: 3
+    duration_s: 300
+    memory_limit: 512m
+    memory_swap: 512m
+    load: {growth_mib_per_s: 3, read_frac: 0.3}

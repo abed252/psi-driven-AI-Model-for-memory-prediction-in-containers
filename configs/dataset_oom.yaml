@@ -1,0 +1,14 @@
+# v2 OOM dataset build (docs/PREREGISTRATION.md "Labels" and "Splits").
+window:
+  history_samples: 30      # 30 s of history at 1 Hz
+  interval_s: 1.0
+  max_gap_factor: 2.5      # history gaps > 2.5 s exclude the window
+  cooldown_s: 60.0         # post-event exclusion
+  stride: 1
+horizons_s: [10, 30, 60]
+
+splits:
+  seed: 2026
+  fractions: {train: 0.6, val: 0.2, test: 0.2}   # of configuration cells
+  partitions: 5
+  heldout_limits: [768m]   # cross-limit evaluation only, never trained on

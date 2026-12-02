@@ -1,0 +1,16 @@
+# Quick smoke runs of the PostgreSQL scenarios (not used for analysis).
+defaults:
+  base_seed: 2
+  interval_s: 1.0
+  image: psi-workloads:latest
+  loadgen_image: psi-loadgen:latest
+
+runs:
+  - app: postgres
+    scenario: P3_workmem
+    intended_class: oom
+    duration_s: 240
+    memory_limit: 512m
+    memory_swap: 512m
+    app_config: {shared_buffers: 64MB, max_connections: 50}
+    load: {work_mem_mb: 256, sort_rows: 2000000, max_clients: 12, ramp_s: 12}

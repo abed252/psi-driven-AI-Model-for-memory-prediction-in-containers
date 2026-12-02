@@ -1,0 +1,11 @@
+# Seeded load generators for the application scenarios. Built from the repo root:
+#   docker build -f docker/Dockerfile.loadgen -t psi-loadgen:latest .
+# Runs in the application container's network namespace (localhost); its
+# stdout (1 Hz JSON records) becomes loadgen.jsonl, stderr loadgen.log.
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1
+RUN pip install --no-cache-dir "redis==5.2.1" "psycopg[binary]==3.2.9"
+
+WORKDIR /lg
+COPY loadgen/*.py /lg/

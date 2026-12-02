@@ -1,0 +1,437 @@
+{
+  "experiment": "E4_heldout_768",
+  "table": [
+    {
+      "model": "ttl_rule",
+      "feature_set": "-",
+      "horizon": 30,
+      "replicates": 5,
+      "eval_events": 70,
+      "eval_detected": 0,
+      "eval_recall": 0.0,
+      "eval_false_alarms": 4,
+      "eval_hours": 5.737500000000002,
+      "eval_fa_per_h": 0.6971677559912852,
+      "eval_lead_median_s": NaN,
+      "eval_lead_p25_s": NaN,
+      "eval_non_evaluable_events": 50,
+      "eval_events_overlap": 70,
+      "eval_detected_overlap": 0,
+      "eval_recall_overlap": 0.0,
+      "eval_false_alarms_overlap": 4,
+      "eval_hours_overlap": 5.737500000000002,
+      "eval_fa_per_h_overlap": 0.6971677559912852,
+      "eval_lead_median_s_overlap": NaN,
+      "eval_lead_p25_s_overlap": NaN,
+      "eval_non_evaluable_events_overlap": 50,
+      "eval_pr_auc_mean": 0.22996401897601246,
+      "eval_roc_auc_mean": 0.6768101254107086,
+      "eval_brier_mean": NaN,
+      "eval_ece_mean": NaN
+    },
+    {
+      "model": "xgb",
+      "feature_set": "C",
+      "horizon": 30,
+      "replicates": 5,
+      "eval_events": 70,
+      "eval_detected": 15,
+      "eval_recall": 0.21428571428571427,
+      "eval_false_alarms": 11,
+      "eval_hours": 5.737500000000002,
+      "eval_fa_per_h": 1.9172113289760344,
+      "eval_lead_median_s": 17.76156577600159,
+      "eval_lead_p25_s": 10.955827328500163,
+      "eval_non_evaluable_events": 50,
+      "eval_events_overlap": 70,
+      "eval_detected_overlap": 22,
+      "eval_recall_overlap": 0.3142857142857143,
+      "eval_false_alarms_overlap": 5,
+      "eval_hours_overlap": 5.737500000000002,
+      "eval_fa_per_h_overlap": 0.8714596949891065,
+      "eval_lead_median_s_overlap": 22.2606333825006,
+      "eval_lead_p25_s_overlap": 12.641048031250193,
+      "eval_non_evaluable_events_overlap": 50,
+      "eval_pr_auc_mean": 0.7379906840837102,
+      "eval_roc_auc_mean": 0.9763119996297839,
+      "eval_brier_mean": 0.038663038195741746,
+      "eval_ece_mean": 0.02127562928599768
+    },
+    {
+      "model": "xgb",
+      "feature_set": "CP",
+      "horizon": 30,
+      "replicates": 5,
+      "eval_events": 70,
+      "eval_detected": 19,
+      "eval_recall": 0.2714285714285714,
+      "eval_false_alarms": 10,
+      "eval_hours": 5.737500000000002,
+      "eval_fa_per_h": 1.742919389978213,
+      "eval_lead_median_s": 21.7618723100004,
+      "eval_lead_p25_s": 13.82602256950031,
+      "eval_non_evaluable_events": 50,
+      "eval_events_overlap": 70,
+      "eval_detected_overlap": 25,
+      "eval_recall_overlap": 0.35714285714285715,
+      "eval_false_alarms_overlap": 5,
+      "eval_hours_overlap": 5.737500000000002,
+      "eval_fa_per_h_overlap": 0.8714596949891065,
+      "eval_lead_median_s_overlap": 22.587130846000946,
+      "eval_lead_p25_s_overlap": 16.195971646000544,
+      "eval_non_evaluable_events_overlap": 50,
+      "eval_pr_auc_mean": 0.7510231479551962,
+      "eval_roc_auc_mean": 0.9767922624832247,
+      "eval_brier_mean": 0.03945810718381945,
+      "eval_ece_mean": 0.024200677869695847
+    }
+  ],
+  "comparisons": [
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "all",
+      "rule": "strict",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.05714285714285714,
+      "delta_recall_ci": [
+        0.0,
+        0.08888888888888889
+      ],
+      "delta_fa_per_h": -0.17429193899782133,
+      "delta_fa_per_h_ci": [
+        -0.5689077147963116,
+        0.0
+      ],
+      "n_boot": 2000,
+      "n_runs": 20,
+      "n_events_unique_runs": 9,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "postgres",
+      "rule": "strict",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.06666666666666667,
+      "delta_recall_ci": [
+        0.0,
+        0.09090909090909091
+      ],
+      "delta_fa_per_h": 0.0,
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_boot": 2000,
+      "n_runs": 10,
+      "n_events_unique_runs": 4,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "redis",
+      "rule": "strict",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.04,
+      "delta_recall_ci": [
+        0.0,
+        0.13333333333333333
+      ],
+      "delta_fa_per_h": -0.3904555314533622,
+      "delta_fa_per_h_ci": [
+        -1.2287039268582802,
+        0.0
+      ],
+      "n_boot": 2000,
+      "n_runs": 10,
+      "n_events_unique_runs": 5,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "all",
+      "rule": "overlap",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.04285714285714286,
+      "delta_recall_ci": [
+        0.0,
+        0.06666666666666667
+      ],
+      "delta_fa_per_h": 0.0,
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_boot": 2000,
+      "n_runs": 20,
+      "n_events_unique_runs": 9,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "postgres",
+      "rule": "overlap",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.06666666666666667,
+      "delta_recall_ci": [
+        0.0,
+        0.09090909090909091
+      ],
+      "delta_fa_per_h": 0.0,
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_boot": 2000,
+      "n_runs": 10,
+      "n_events_unique_runs": 4,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "redis",
+      "rule": "overlap",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h": 0.0,
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_boot": 2000,
+      "n_runs": 10,
+      "n_events_unique_runs": 5,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "all",
+      "rule": "overlap@2/h",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.04285714285714286,
+      "delta_recall_ci": [
+        0.0,
+        0.06666666666666667
+      ],
+      "delta_fa_per_h": 0.0,
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_boot": 2000,
+      "n_runs": 20,
+      "n_events_unique_runs": 9,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "all",
+      "rule": "overlap@5/h",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": -0.014285714285714285,
+      "delta_recall_ci": [
+        -0.05714285714285714,
+        0.0
+      ],
+      "delta_fa_per_h": 1.045751633986928,
+      "delta_fa_per_h_ci": [
+        -0.19509031897776724,
+        2.429239534356396
+      ],
+      "n_boot": 2000,
+      "n_runs": 20,
+      "n_events_unique_runs": 9,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "all",
+      "rule": "overlap@10/h",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": -0.014285714285714285,
+      "delta_recall_ci": [
+        -0.05714285714285714,
+        0.0
+      ],
+      "delta_fa_per_h": 0.0,
+      "delta_fa_per_h_ci": [
+        -1.1994076128190019,
+        1.6943884330904972
+      ],
+      "n_boot": 2000,
+      "n_runs": 20,
+      "n_events_unique_runs": 9,
+      "verdict": "no evidence of benefit"
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "scope": "all",
+      "rule": "overlap@20/h",
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h": -3.660130718954248,
+      "delta_fa_per_h_ci": [
+        -12.673968677106243,
+        4.420568522386703
+      ],
+      "n_boot": 2000,
+      "n_runs": 20,
+      "n_events_unique_runs": 9,
+      "verdict": "no evidence of benefit"
+    }
+  ],
+  "budget_sweep": [
+    {
+      "model": "ttl_rule",
+      "feature_set": "-",
+      "horizon": 30,
+      "budget_per_h": 2.0,
+      "recall": 0.0,
+      "fa_per_h": 0.6971677559912852,
+      "lead_median_s": NaN
+    },
+    {
+      "model": "ttl_rule",
+      "feature_set": "-",
+      "horizon": 30,
+      "budget_per_h": 5.0,
+      "recall": 0.0,
+      "fa_per_h": 1.742919389978213,
+      "lead_median_s": NaN
+    },
+    {
+      "model": "ttl_rule",
+      "feature_set": "-",
+      "horizon": 30,
+      "budget_per_h": 10.0,
+      "recall": 0.4,
+      "fa_per_h": 9.760348583877994,
+      "lead_median_s": 18.091244668999025
+    },
+    {
+      "model": "ttl_rule",
+      "feature_set": "-",
+      "horizon": 30,
+      "budget_per_h": 20.0,
+      "recall": 1.0,
+      "fa_per_h": 11.328976034858385,
+      "lead_median_s": 77.9429350599994
+    },
+    {
+      "model": "xgb",
+      "feature_set": "C",
+      "horizon": 30,
+      "budget_per_h": 2.0,
+      "recall": 0.3142857142857143,
+      "fa_per_h": 0.8714596949891065,
+      "lead_median_s": 22.2606333825006
+    },
+    {
+      "model": "xgb",
+      "feature_set": "C",
+      "horizon": 30,
+      "budget_per_h": 5.0,
+      "recall": 0.8428571428571429,
+      "fa_per_h": 3.485838779956426,
+      "lead_median_s": 30.604178100000354
+    },
+    {
+      "model": "xgb",
+      "feature_set": "C",
+      "horizon": 30,
+      "budget_per_h": 10.0,
+      "recall": 1.0,
+      "fa_per_h": 5.577342047930282,
+      "lead_median_s": 35.87978634099909
+    },
+    {
+      "model": "xgb",
+      "feature_set": "C",
+      "horizon": 30,
+      "budget_per_h": 20.0,
+      "recall": 1.0,
+      "fa_per_h": 19.172113289760343,
+      "lead_median_s": 66.09118537100039
+    },
+    {
+      "model": "xgb",
+      "feature_set": "CP",
+      "horizon": 30,
+      "budget_per_h": 2.0,
+      "recall": 0.35714285714285715,
+      "fa_per_h": 0.8714596949891065,
+      "lead_median_s": 22.587130846000946
+    },
+    {
+      "model": "xgb",
+      "feature_set": "CP",
+      "horizon": 30,
+      "budget_per_h": 5.0,
+      "recall": 0.8285714285714286,
+      "fa_per_h": 4.531590413943354,
+      "lead_median_s": 31.13346025499959
+    },
+    {
+      "model": "xgb",
+      "feature_set": "CP",
+      "horizon": 30,
+      "budget_per_h": 10.0,
+      "recall": 0.9857142857142858,
+      "fa_per_h": 5.577342047930282,
+      "lead_median_s": 37.13341919999948
+    },
+    {
+      "model": "xgb",
+      "feature_set": "CP",
+      "horizon": 30,
+      "budget_per_h": 20.0,
+      "recall": 1.0,
+      "fa_per_h": 15.511982570806095,
+      "lead_median_s": 61.16003899399948
+    }
+  ],
+  "pr_auc_comparisons": [
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "baseline": "C",
+      "treatment": "CP",
+      "delta_pr_auc": 0.013046232029586768,
+      "delta_pr_auc_ci": [
+        1.4086374756066569e-05,
+        0.030263791651674487
+      ],
+      "n_runs": 20,
+      "n_boot": 300,
+      "verdict": "PSI improves PR-AUC"
+    }
+  ]
+}

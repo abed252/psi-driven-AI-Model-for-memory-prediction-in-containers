@@ -153,6 +153,57 @@ class LearnedPolicy:
                         f"{self.kind} peak={prediction:.1f} +{self.margin_frac:.0%}")
 
 
+class OomRiskPolicy:
+    """Boost memory.max when an OOM warning fires; decay back when calm.
+
+    The artifact (models/oom_policy.py) holds a scorer — a calibrated
+    classifier or a rule — and its alarm threshold tau_high chosen on
+    validation. On score >= tau_high the limit is raised by boost_frac of the
+    base limit, never beyond budget_frac x base. After cooldown_s without an
+    alarm and score < tau_low, it steps back toward the base limit. Every
+    value still passes the unchanged SafetyGate.
+    """
+
+    name = "oom_risk"
+    target = "memory.max"
+
+    def __init__(self, config: dict, artifact_path: Path):
+        import joblib
+
+        artifact = joblib.load(artifact_path)
+        self.scorer = artifact["scorer"]
+        self.tau_high = float(config.get("tau_high", artifact["tau_high"]))
+        self.tau_low = float(config.get("tau_low", artifact.get("tau_low", self.tau_high / 2)))
+        self.boost_frac = float(config.get("boost_frac", 0.25))
+        self.budget_frac = float(config.get("budget_frac", 1.5))
+        self.cooldown_s = float(config.get("cooldown_s", 30.0))
+        self.base_mib: float | None = None
+        self.limit_mib: float | None = None
+        self.last_alarm: float | None = None
+        self.artifact_path = artifact_path
+
+    def propose(self, window: SignalWindow) -> Proposal:
+        sample = window.latest()
+        if self.base_mib is None:
+            self.base_mib = sample["max"] / MIB
+            self.limit_mib = self.base_mib
+        score = float(self.scorer.predict(window.oom_feature_row())[0])
+        now = sample["mono"]
+        step = self.boost_frac * self.base_mib
+        if score >= self.tau_high:
+            self.last_alarm = now
+            self.limit_mib = min(self.limit_mib + step, self.base_mib * self.budget_frac)
+            detail = f"alarm p={score:.3f}>={self.tau_high:.3f}: boost"
+        elif (self.limit_mib > self.base_mib and score < self.tau_low
+              and (self.last_alarm is None or now - self.last_alarm >= self.cooldown_s)):
+            self.limit_mib = max(self.base_mib, self.limit_mib - step)
+            self.last_alarm = now  # one decay step per cooldown
+            detail = f"calm p={score:.3f}: decay"
+        else:
+            detail = f"hold p={score:.3f}"
+        return Proposal(self.target, score, self.limit_mib, detail)
+
+
 def make_policy(mode: str, config: dict, artifact_path: Path | None = None):
     if mode == "fixed":
         return FixedPolicy(config.get("fixed", {}))
@@ -164,4 +215,8 @@ def make_policy(mode: str, config: dict, artifact_path: Path | None = None):
         if artifact_path is None:
             raise ValueError("learned mode requires --model <artifact>")
         return LearnedPolicy(config.get("learned", {}), artifact_path)
+    if mode == "oom_risk":
+        if artifact_path is None:
+            raise ValueError("oom_risk mode requires --model <policy artifact>")
+        return OomRiskPolicy(config.get("oom_risk", {}), artifact_path)
     raise ValueError(f"unknown controller mode {mode!r}")

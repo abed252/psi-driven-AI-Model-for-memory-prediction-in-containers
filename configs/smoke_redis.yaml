@@ -1,0 +1,15 @@
+# Quick smoke run of the application path (not used for analysis).
+defaults:
+  base_seed: 1
+  interval_s: 1.0
+  image: psi-workloads:latest
+  loadgen_image: psi-loadgen:latest
+
+runs:
+  - app: redis
+    scenario: R4_growth
+    intended_class: oom
+    duration_s: 150
+    memory_limit: 256m
+    memory_swap: 256m
+    load: {growth_mib_per_s: 4, read_frac: 0.3}

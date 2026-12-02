@@ -242,3 +242,244 @@ so every number in the trade-off curves is traceable to a logged decision.
 Headroom for Senpai-style sessions is measured against memory.high (its
 control target); other modes against memory.max. Margin-sensitive modes run
 once per margin to produce curves, not single points (spec requirement).
+
+## D27 — v2 pivot: predict OOM events, not peak usage (2026-12-01)
+
+**Why.** The peak-usage label saturates at the limit (D24) and PSI showed no
+offline benefit. A re-audit of the 22 closed-loop decision logs showed the
+with-PSI sessions received PSI = 0.00 at every step, so the v1 closed-loop
+"PSI is safer" result was a model-fit difference, not PSI information, and
+the "collisions" were `memory.events:max` reclaim events. The v1 claim is
+downgraded to inconclusive in README/final report.
+
+**Decision.** The v2 question is whether PSI, on top of strong conventional
+cgroup metrics, improves early prediction of *actual* container OOM kills in
+real applications (Redis, PostgreSQL), and whether such predictions can
+prevent OOMs without excessive memory. Protocol fixed in
+`docs/PREREGISTRATION.md` before data collection. v1 code stays; the
+regression study becomes a negative-result chapter.
+
+## D28 — Main experiments on native Linux in a Lima VM
+
+Docker Desktop's VM fixes swap/RAM, runs a vendor kernel, and the 1 Hz
+sampler demonstrably missed an OOM counter increment (calibration report:
+`events at t=[]`). v2 runs on an Ubuntu 26.04 LTS VM (Lima, Apple
+Virtualization, arm64, kernel 7.0, 10 vCPU, 24 GiB, 8 GiB swap file) with
+Docker Engine, cgroup v2 and the **systemd** cgroup driver, so container
+cgroups live at `system.slice/docker-<id>.scope` (`probe.cgroup_relpath`).
+No userspace PSI killer (systemd-oomd, earlyoom) may run — it would kill on
+PSI itself; `psi-validate-env` now fails if one does. Host facts are
+recorded by `scripts/record_host_env.sh`.
+
+## D29 — OOM event evidence and attribution
+
+An OOM label needs kernel evidence, not high usage. Three independent
+channels: (1) the sampler polls `memory.events` and `memory.events.local`
+at 10 Hz and emits an `event` record on any counter change; (2) `docker
+events` (`oom`, `die`); (3) the kernel log (`oom-kill:constraint=...,
+oom_memcg=...` lines). An event is **confirmed** when >= 2 channels agree
+within 2 s, and classified as memcg_target (target's `oom` and `oom_kill`
+grew; kernel `constraint=CONSTRAINT_MEMCG` with the target's memcg),
+memcg_parent, global (`CONSTRAINT_NONE` — invalidates the run), app_oom
+(application-reported allocation failure, no cgroup counter change), or
+crash. `memory.events:max` is never treated as OOM. The application runs
+under a small PID-1 supervisor so the cgroup survives the victim's death and
+the final counters remain readable.
+
+## D30 — Feature groups U / C / C+P / P (revises D15)
+
+D15 kept reclaim counters out of the no-PSI group, which makes the
+comparator weaker than a real operator's toolbox. v2 uses: U (usage-only),
+C (U + `memory.events` max/high deltas + memory.stat reclaim counters
+pgscan/pgsteal/workingset_refault/pgmajfault), C+P (C + PSI), P (PSI + limit
++ ratio). The primary comparison is C vs C+P. `memory.events` `oom`,
+`oom_kill`, `oom_group_kill`, and load-generator outputs are forbidden as
+features (they are, or leak, the label); a unit test enforces this.
+
+## D31 — Grouped splits by configuration cell; held-out limit
+
+Repeats of one configuration (app, scenario, limit, swap, app config) are
+near-duplicates. v2 splits assign whole configuration cells — all repeats
+together — to train/val/test, stratified by app x scenario, over K = 5
+partitions. Runs at the 768 MiB limit are never trained on (cross-limit
+evaluation only). The run-level leakage check (`validate_assignment`) is
+reused unchanged.
+
+## D32 — E0 result and the re-tuned Redis pressure scenarios (2026-12-01)
+
+E0 (12 Redis runs at 512 MiB, `artifacts/reports/e0_feasibility.json`)
+passed 5/6 gate items: 6/6 intended OOMs occurred, time-to-OOM varied
+< 0.5 % between repeats (160 s swap off, 318 s swap on), every OOM was
+confirmed by all three channels with timestamps within ~0.05 s, no sampler
+gaps, no global OOM. The pressure item failed: R2 with `maxmemory` = 0.78 L
+plateaued at 0.8 L and never touched the limit. Re-tuned (E0b,
+`artifacts/reports/e0b_feasibility.json`): `maxmemory` = 1.2 L with swap
+gives 3/3 pressure runs (> 200 s of `memory.events:max` growth, no OOM).
+Without swap the same configuration OOMs, so R2's intended class depends on
+swap. A swap-off R2 at 0.97 L pinned usage at 511/512 MiB for minutes with
+no reclaim and no OOM — a natural hard negative for usage-threshold rules.
+
+## D33 — Redis 7 drops RDB page cache; the R3 pressure source is fork COW
+
+Redis 7 releases the page cache of the RDB file after a save, so BGSAVE adds
+almost no file pages (8 MiB observed). The R3 pressure mechanism is
+copy-on-write between the server and the fork child under heavy overwrites:
+~0.13 L per save at L/10 MiB/s of writes. Prefill is 0.9 L so COW crosses the
+limit (E0b at 0.8 L peaked at 0.93 L).
+
+## D34 — PostgreSQL setup bug found in calibration, setup made strict
+
+Calibration round 1 showed P1/P2/P5 with ~67 MiB of memory: the table
+INSERT used `%` (modulo) in a psycopg query with parameters, which psycopg
+parses as a placeholder; then `g * 7919` overflowed int4. The load
+generator swallowed both as countable query errors, so the runs looked
+"normal". Fixes: `%%` and a bigint cast; setup statements now run in strict
+mode (any error aborts the generator), the table's row count is verified,
+and the dataset builder excludes any run whose load generator exited
+non-zero. Round-1 PostgreSQL P1/P2/P5 runs are discarded; calibration was
+repeated (round 2).
+
+## D35 — Early observation: PSI stays near zero in swap-backed Redis growth
+
+In every Redis growth run so far, `memory.current` reaches the limit, swap
+fills linearly, and the OOM kill comes when swap is full; PSI `some.avg10`
+peaks at 0.0-0.54 % with < 0.4 s of total stall. Swap is fast on this host's
+virtual disk and the working set is mostly cold. This is recorded before
+any model is trained because it predicts that conventional features
+(swap fill, headroom) will carry most of the signal for this mechanism.
+
+## D36 — Cluster bootstrap over unique runs
+
+With grouped partitions, the same run appears in the test split of several
+partitions (and in every seed). Pooling replicate counts as independent rows
+would count each event several times and shrink the confidence intervals.
+The paired bootstrap therefore resamples *unique runs*; a resampled run
+brings all of its (partition, seed) counts for both feature sets. This is
+the pre-registered "paired bootstrap over test runs", made explicit.
+
+## D37 — Deviation: "overlap" detection rule reported beside the strict rule
+
+The pre-registered rule counts an event as detected only if an alarm
+episode STARTS within [e - H, e - 5 s], and calls an episode false if no
+event follows within H of its START. On Redis validation runs, memory sits
+pinned at the limit for minutes before many OOMs, so a model that warns
+early raises one continuous alarm that starts before e - H: the strict rule
+scores it as a false alarm AND a miss. Both rules are reported; the strict
+rule stays the primary endpoint. The overlap rule (standard in
+failure-prediction work): e is detected if any alarm is active in
+[e - H, e - 5 s] (lead = e - start of that episode), and an episode is false
+only if no event occurs within H after its END. Each rule gets its own
+threshold. Alarms are thresholded on raw model scores (calibration is
+monotone; isotonic ties coarsened the threshold grid); calibrated
+probabilities feed Brier, ECE and reliability diagrams.
+
+## D38 — Deviation: nested (out-of-fold) validation instead of one val split
+
+One partition's validation split holds ~10 runs (~0.4 monitored hours),
+so a 2 FA/h budget allowed less than one false alarm and both the grid
+choice and the threshold were decided by single runs. Validation is now
+grouped 5-fold out-of-fold prediction over train+val (folds by
+configuration cell, stratified by scenario): OOF scores select the grid
+point, the alarm thresholds and the isotonic calibrator; the model is then
+refit on all of train+val and scored once on the test split. The GRU uses
+fixed-epoch training (12 epochs) so OOF scores are not early-stopped on
+themselves. In development runs (no test access) the OOF pool is train only
+and evaluation is on val.
+
+## D39 — Post-hoc secondary analyses: budget sweep and Delta PR-AUC
+
+Even with D37/D38, no learned model reached useful recall at 2 FA/h on
+Redis validation data: pressure runs (usage pinned, swap partly filled)
+resemble pre-OOM states, and one false alarm per 5-minute run is already
+12/h. To characterize the C vs C+P difference beyond a single operating
+point, two analyses were added AFTER seeing validation results, and are
+labeled post-hoc wherever reported: (1) event recall at FA budgets of
+2, 5, 10, 20 per hour (overlap rule, each threshold chosen out-of-fold),
+with paired cluster-bootstrap Delta-recall at each budget; (2) window-level
+Delta PR-AUC (C+P - C) with a cluster bootstrap over runs. The primary
+endpoint and its decision rule are unchanged.
+
+## D37 — Deviation: "overlap" detection rule reported beside the strict rule
+
+The pre-registered rule counts an event as detected only if an alarm
+episode STARTS within [e - H, e - 5 s], and calls an episode false if no
+event follows within H of its START. On Redis validation runs, memory sits
+pinned at the limit for minutes before many OOMs, so a model that warns
+early raises one continuous alarm that starts before e - H: the strict rule
+scores it as a false alarm AND a miss. Both rules are reported; the strict
+rule stays the primary endpoint. The overlap rule (standard in
+failure-prediction work): e is detected if any alarm is active in
+[e - H, e - 5 s] (lead = e - start of that episode), and an episode is false
+only if no event occurs within H after its END. Each rule gets its own
+threshold. Alarms are thresholded on raw model scores (calibration is
+monotone; isotonic ties coarsened the threshold grid); calibrated
+probabilities feed Brier, ECE and reliability diagrams.
+
+## D38 — Deviation: nested (out-of-fold) validation instead of one val split
+
+One partition's validation split holds ~10 runs (~0.4 monitored hours),
+so a 2 FA/h budget allowed less than one false alarm and both the grid
+choice and the threshold were decided by single runs. Validation is now
+grouped 5-fold out-of-fold prediction over train+val (folds by
+configuration cell, stratified by scenario): OOF scores select the grid
+point, the alarm thresholds and the isotonic calibrator; the model is then
+refit on all of train+val and scored once on the test split. The GRU uses
+fixed-epoch training (12 epochs) so OOF scores are not early-stopped on
+themselves. In development runs (no test access) the OOF pool is train only
+and evaluation is on val.
+
+## D39 — Post-hoc secondary analyses: budget sweep and Delta PR-AUC
+
+Even with D37/D38, no learned model reached useful recall at 2 FA/h on
+Redis validation data: pressure runs (usage pinned, swap partly filled)
+resemble pre-OOM states, and one false alarm per 5-minute run is already
+12/h. To characterize the C vs C+P difference beyond a single operating
+point, two analyses were added AFTER seeing validation results, and are
+labeled post-hoc wherever reported: (1) event recall at FA budgets of
+2, 5, 10, 20 per hour (overlap rule, each threshold chosen out-of-fold),
+with paired cluster-bootstrap Delta-recall at each budget; (2) window-level
+Delta PR-AUC (C+P - C) with a cluster bootstrap over runs. The primary
+endpoint and its decision rule are unchanged.
+
+## D40 — Disk-full incident: 19 PostgreSQL runs discarded and re-collected
+
+The postgres image declares a data VOLUME; containers were removed with
+`docker rm -f` (no `-v`), so every run left an anonymous volume behind until
+the VM's 80 GB disk filled at ~23:37 on 2026-12-01. Ten runs failed to start
+("No space left on device" in initdb) and nine completed runs had WAL write
+failures in their logs. All 19 were moved to `data/raw/_discarded/disk_full/`
+and removed from the resume progress files; the batches were resumed to
+re-collect them. Fixes: containers are now removed with `-v`, and the
+runner skips any run when less than 5 GiB is free. No Redis run was
+affected (no "No space left" in any Redis log).
+
+## D41 — Seeds: three for XGBoost and GRU, one for random forest
+
+The pre-registration lists 3 model seeds for every learned model. The full
+E1/E2 grid with nested validation (D38) would take ~7 h on this VM, so the
+random forest runs with one seed. XGBoost (the primary model) and the GRU
+keep three seeds; logistic regression and the rules are deterministic.
+Replication across the 5 grouped partitions — the larger variance source —
+is unchanged. Experiments run as one process per partition
+(`psi-oom-experiment --partitions k`, 2 threads each) and are merged
+(`--merge`) before summarizing.
+
+## D42 — E6 policies use limit-normalized features
+
+Decided after E1-E4 and before any E6 session: the closed loop runs at the
+never-trained 768 MiB limit, and E4 showed that limit-normalized feature
+sets transfer to unseen limits (held-out 768 MiB PR-AUC ~0.74) far better
+than the absolute-MiB sets used in E1 (~0.44). The ML-C and ML-CP policies
+are therefore XGBoost on normalized C / C+P, H = 30 s, fitted on partition 0
+train+val with an out-of-fold threshold at 2 FA/h (overlap rule, D37/D38).
+
+## D43 — Post-hoc E6 policies at a 10 FA/h operating point; Redis warm-up
+
+E6 smoke sessions (not analysed) showed two issues. (1) The R5 transient
+burst began right after prefill, before the controller had 30 samples of
+history; a 60 s read-only warm-up (`start_delay_s`) now precedes it.
+(2) The ML policies' 2 FA/h thresholds (raw score ~0.98) never fired: the
+C+P score rose from 0.1 to 0.93 over the last ~15 s before the OOM but
+stayed below threshold. The pre-registered policies are kept unchanged; two
+post-hoc policies (ml_C_fa10, ml_CP_fa10) use the same models with
+thresholds chosen out-of-fold at 10 FA/h, and are reported as post-hoc.

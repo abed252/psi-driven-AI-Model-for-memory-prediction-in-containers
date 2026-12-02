@@ -1,0 +1,125 @@
+{
+  "data_dir": "data/raw/e0b",
+  "n_runs": 4,
+  "gate": {
+    "passed": false,
+    "checks": [
+      {
+        "name": "oom_reproducible",
+        "passed": false,
+        "details": "0/0 intended-OOM runs OOMed"
+      },
+      {
+        "name": "time_to_oom_within_25pct",
+        "passed": false,
+        "details": "max relative deviation per cell: []"
+      },
+      {
+        "name": "all_events_confirmed",
+        "passed": true,
+        "details": "unconfirmed: []"
+      },
+      {
+        "name": "pressure_without_oom",
+        "passed": false,
+        "details": "3/4 intended-pressure runs had >= 30 s of max growth and no OOM"
+      },
+      {
+        "name": "no_gaps_before_events",
+        "passed": true,
+        "details": "runs with gaps > 2.5s: []"
+      },
+      {
+        "name": "no_global_oom",
+        "passed": true,
+        "details": "runs with global OOM: []"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "redis_R2_evict-20261201-214625-5ebf73",
+      "scenario": "R2_evict",
+      "config_cell": "redis|R2_evict|512m|1024m|ed0487c4",
+      "intended_class": "pressure",
+      "observed_class": "pressure",
+      "memory_limit": "512m",
+      "memory_swap": "1024m",
+      "n_target_events": 0,
+      "n_confirmed": 0,
+      "all_confirmed": true,
+      "sources_first": null,
+      "ts_spread_first_s": null,
+      "victim_first": null,
+      "time_to_oom_s": null,
+      "max_gap_before_event_s": null,
+      "seconds_with_max_growth": 203,
+      "global_oom_kills": 0,
+      "invalid_reason": null,
+      "peak_psi_some_avg10": 0.18
+    },
+    {
+      "run_id": "redis_R2_evict-20261201-214625-8be6b2",
+      "scenario": "R2_evict",
+      "config_cell": "redis|R2_evict|512m|1024m|ed0487c4",
+      "intended_class": "pressure",
+      "observed_class": "pressure",
+      "memory_limit": "512m",
+      "memory_swap": "1024m",
+      "n_target_events": 0,
+      "n_confirmed": 0,
+      "all_confirmed": true,
+      "sources_first": null,
+      "ts_spread_first_s": null,
+      "victim_first": null,
+      "time_to_oom_s": null,
+      "max_gap_before_event_s": null,
+      "seconds_with_max_growth": 205,
+      "global_oom_kills": 0,
+      "invalid_reason": null,
+      "peak_psi_some_avg10": 0.0
+    },
+    {
+      "run_id": "redis_R2_evict-20261201-215132-636f9a",
+      "scenario": "R2_evict",
+      "config_cell": "redis|R2_evict|512m|1024m|ed0487c4",
+      "intended_class": "pressure",
+      "observed_class": "pressure",
+      "memory_limit": "512m",
+      "memory_swap": "1024m",
+      "n_target_events": 0,
+      "n_confirmed": 0,
+      "all_confirmed": true,
+      "sources_first": null,
+      "ts_spread_first_s": null,
+      "victim_first": null,
+      "time_to_oom_s": null,
+      "max_gap_before_event_s": null,
+      "seconds_with_max_growth": 207,
+      "global_oom_kills": 0,
+      "invalid_reason": null,
+      "peak_psi_some_avg10": 0.0
+    },
+    {
+      "run_id": "redis_R3_fork_cow-20261201-215132-5f942d",
+      "scenario": "R3_fork_cow",
+      "config_cell": "redis|R3_fork_cow|512m|1024m|b1bb3f1e",
+      "intended_class": "pressure",
+      "observed_class": "normal",
+      "memory_limit": "512m",
+      "memory_swap": "1024m",
+      "n_target_events": 0,
+      "n_confirmed": 0,
+      "all_confirmed": true,
+      "sources_first": null,
+      "ts_spread_first_s": null,
+      "victim_first": null,
+      "time_to_oom_s": null,
+      "max_gap_before_event_s": null,
+      "seconds_with_max_growth": 0,
+      "global_oom_kills": 0,
+      "invalid_reason": null,
+      "peak_psi_some_avg10": 0.0
+    }
+  ]
+}
