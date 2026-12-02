@@ -229,7 +229,9 @@ def main_oom_closed_loop(argv: list[str] | None = None) -> int:
         path = Path(policy["artifact"])
         info = export_policy(Path(cfg["dataset"]), policy["model"], policy.get("feature_set", "-"),
                              int(policy.get("horizon", 30)), path,
-                             partition=int(policy.get("partition", 0)))
+                             partition=int(policy.get("partition", 0)),
+                             normalized=bool(policy.get("normalized", False)),
+                             budget_per_h=float(policy.get("budget_per_h", 2.0)))
         print(f"policy {name}: tau={info['tau_high']:.4f} val={info['val_event_summary']}")
         policies[name] = path
     if args.export_only:

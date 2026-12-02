@@ -40,7 +40,7 @@ class RawScorer:
 
 def export_policy(dataset_dir: Path, model: str, feature_set: str, horizon: int,
                   out_path: Path, partition: int = 0, seed: int = 0,
-                  budget_per_h: float = om.FA_BUDGET_PER_H) -> dict:
+                  budget_per_h: float = om.FA_BUDGET_PER_H, normalized: bool = False) -> dict:
     ds = OomDataset(dataset_dir)
     train, val, _ = split_frames(ds, "standard", partition, include_test=False)
     pool = pd.concat([train, val])
@@ -50,7 +50,7 @@ def export_policy(dataset_dir: Path, model: str, feature_set: str, horizon: int,
         pool_score = scorer.predict(pool)
     else:
         fitted, pool_score = fit_learned_oof(model, pool, label,
-                                             feature_columns(feature_set), seed)
+                                             feature_columns(feature_set, normalized), seed)
         scorer = RawScorer(fitted)
     groups = ds.groups(pool, pool_score)
     # The controller acts on any alarm, so the operating point uses the
@@ -60,6 +60,7 @@ def export_policy(dataset_dir: Path, model: str, feature_set: str, horizon: int,
     artifact = {"scorer": scorer, "tau_high": tau,
                 "tau_low": tau / 2 if model not in RULES else tau * 0.95,
                 "model": model, "feature_set": feature_set, "horizon": horizon,
+                "normalized": normalized,
                 "partition": partition, "seed": seed, "dataset": str(dataset_dir),
                 "val_event_summary": summary,
                 "created": time.strftime("%Y-%m-%dT%H:%M:%S")}

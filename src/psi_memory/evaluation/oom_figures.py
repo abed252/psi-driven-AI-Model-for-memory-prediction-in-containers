@@ -23,7 +23,8 @@ def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def detection_curves(report: dict, out: Path, models=("xgb", "gru", "lr", "rf")) -> None:
+def detection_curves(report: dict, out: Path, models=("xgb", "gru", "lr", "rf"),
+                     curve_key: str = "curve_overlap") -> None:
     """Event recall vs false alarms/h (H=30), mean over replicates, C vs CP."""
     plt = _plt()
     present = [m for m in models if any(r["model"] == m for r in report["results"])]
@@ -31,13 +32,13 @@ def detection_curves(report: dict, out: Path, models=("xgb", "gru", "lr", "rf"))
     for ax, model in zip(axes[0], present):
         for fs in ("U", "C", "CP", "P"):
             rows = [r for r in report["results"] if r["model"] == model
-                    and r["feature_set"] == fs and r["horizon"] == 30 and "curve" in r["eval"]]
+                    and r["feature_set"] == fs and r["horizon"] == 30 and curve_key in r["eval"]]
             if not rows:
                 continue
             grid = np.linspace(0, 20, 41)
             curves = []
             for r in rows:
-                pts = sorted((p["fa_per_h"], p["recall"]) for p in r["eval"]["curve"]
+                pts = sorted((p["fa_per_h"], p["recall"]) for p in r["eval"][curve_key]
                              if np.isfinite(p["fa_per_h"]) and np.isfinite(p["recall"]))
                 if len(pts) < 2:
                     continue
@@ -47,9 +48,9 @@ def detection_curves(report: dict, out: Path, models=("xgb", "gru", "lr", "rf"))
                 ax.plot(grid, np.mean(curves, axis=0), color=FS_COLORS[fs], label=fs)
         for rule, style in (("ttl_rule", "--"), ("psi_rule", ":"), ("usage_rule", "-.")):
             rows = [r for r in report["results"] if r["model"] == rule and r["horizon"] == 30
-                    and "curve" in r["eval"]]
+                    and curve_key in r["eval"]]
             if rows:
-                pts = sorted((p["fa_per_h"], p["recall"]) for p in rows[0]["eval"]["curve"]
+                pts = sorted((p["fa_per_h"], p["recall"]) for p in rows[0]["eval"][curve_key]
                              if np.isfinite(p["fa_per_h"]) and np.isfinite(p["recall"]))
                 if len(pts) >= 2:
                     fa, rec = zip(*pts)
@@ -76,14 +77,14 @@ def recall_by_horizon(summary: dict, out: Path, models=("ttl_rule", "psi_rule", 
     horizons = sorted({r["horizon"] for r in rows})
     width = 0.8 / max(1, len(labels))
     for i, (model, fs) in enumerate(labels):
-        vals = [next((r["eval_recall"] for r in rows if (r["model"], r["feature_set"],
+        vals = [next((r["eval_recall_overlap"] for r in rows if (r["model"], r["feature_set"],
                      r["horizon"]) == (model, fs, h)), np.nan) for h in horizons]
         ax.bar(np.arange(len(horizons)) + i * width, vals, width,
                color=FS_COLORS.get(fs, "#555"), alpha=0.5 + 0.5 * (i % 2),
                label=f"{model}/{fs}")
     ax.set_xticks(np.arange(len(horizons)) + 0.4 - width / 2)
     ax.set_xticklabels([f"H={h}s" for h in horizons])
-    ax.set_ylabel("event recall at <= 2 FA/h")
+    ax.set_ylabel("event recall at <= 2 FA/h (overlap rule)")
     ax.set_ylim(0, 1)
     ax.legend(fontsize=7, ncol=4)
     fig.tight_layout()
@@ -91,14 +92,15 @@ def recall_by_horizon(summary: dict, out: Path, models=("ttl_rule", "psi_rule", 
     plt.close(fig)
 
 
-def lead_time_cdf(report: dict, out: Path, model: str = "xgb") -> None:
+def lead_time_cdf(report: dict, out: Path, model: str = "xgb",
+                  counts_key: str = "counts_overlap") -> None:
     plt = _plt()
     fig, ax = plt.subplots(figsize=(5, 3.4))
     for fs in ("C", "CP"):
         for horizon, style in ((10, ":"), (30, "-"), (60, "--")):
             leads = [x for r in report["results"] if r["model"] == model
                      and r["feature_set"] == fs and r["horizon"] == horizon
-                     for c in r["eval"]["counts"] for x in c["lead_times"]]
+                     for c in r["eval"][counts_key] for x in c["lead_times"]]
             if leads:
                 xs = np.sort(leads)
                 ax.plot(xs, np.arange(1, len(xs) + 1) / len(xs), style,
@@ -178,6 +180,37 @@ def e6_tradeoff(report: dict, out: Path) -> None:
     plt.close(fig)
 
 
+def budget_sweep_plot(summary: dict, out: Path, horizon: int = 30,
+                      models=("usage_rule", "ttl_rule", "psi_rule", "lr", "rf", "xgb", "gru")) -> None:
+    """Event recall (overlap rule) at each false-alarm budget, per model/feature set."""
+    plt = _plt()
+    rows = [r for r in summary.get("budget_sweep", []) if r["horizon"] == horizon]
+    if not rows:
+        return
+    budgets = sorted({r["budget_per_h"] for r in rows})
+    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    for model in models:
+        for fs in ("-", "U", "C", "CP", "P"):
+            sel = sorted((r for r in rows if r["model"] == model and r["feature_set"] == fs),
+                         key=lambda r: r["budget_per_h"])
+            if not sel:
+                continue
+            style = "--" if fs == "-" else "-"
+            ax.plot(budgets, [r["recall"] for r in sel], style, marker="o",
+                    color=FS_COLORS.get(fs, "#555"), alpha=0.85 if model == "xgb" else 0.45,
+                    label=f"{model}/{fs}" if fs != "-" else model)
+    ax.set_xscale("log")
+    ax.set_xticks(budgets)
+    ax.set_xticklabels([f"{b:g}" for b in budgets])
+    ax.set_xlabel("false-alarm budget per hour (threshold chosen out-of-fold)")
+    ax.set_ylabel(f"event recall, H={horizon}s")
+    ax.set_ylim(0, 1.02)
+    ax.legend(fontsize=6, ncol=3)
+    fig.tight_layout()
+    fig.savefig(out, dpi=120)
+    plt.close(fig)
+
+
 def make_all(metrics_dir: Path, plots_dir: Path) -> list[Path]:
     plots_dir.mkdir(parents=True, exist_ok=True)
     made = []
@@ -194,6 +227,9 @@ def make_all(metrics_dir: Path, plots_dir: Path) -> list[Path]:
                 made.append(path)
             path = plots_dir / f"recall_by_horizon_{split}.png"
             recall_by_horizon(summary, path)
+            made.append(path)
+            path = plots_dir / f"budget_sweep_{split}.png"
+            budget_sweep_plot(summary, path)
             made.append(path)
             break
     summaries = [_load(p) for p in sorted(metrics_dir.glob("E*_summary.json"))]

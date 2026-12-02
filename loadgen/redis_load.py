@@ -125,6 +125,8 @@ def main() -> None:
     parser.add_argument("--burst-s", type=float, default=5.0)
     parser.add_argument("--hold-s", type=float, default=10.0)
     parser.add_argument("--idle-s", type=float, default=10.0)
+    parser.add_argument("--start-delay-s", type=float, default=0.0,
+                        help="R5: read-only warm-up before the first burst")
     args = parser.parse_args()
 
     install_signal_handlers()
@@ -182,6 +184,13 @@ def main() -> None:
             pacer.wait(args.pipeline * args.value_bytes)
 
     elif scenario == "R5":
+        reporter.phase = "warmup"
+        warm_end = time.monotonic() + args.start_delay_s
+        while ok and time.monotonic() < warm_end and run_until(args.duration_s, start):
+            if n_keys:
+                keys = [f"k:{rng.randrange(n_keys)}" for _ in range(args.pipeline)]
+                ok = client.run(get_batch(keys))
+            time.sleep(0.2)
         cycle = 0
         while ok and run_until(args.duration_s, start):
             burst_mib = args.burst_mib + cycle * args.burst_growth_mib

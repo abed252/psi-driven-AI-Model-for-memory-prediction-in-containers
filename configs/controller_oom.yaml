@@ -4,17 +4,24 @@
 # survives them. Policies differ only in their scorer artifact.
 dataset: data/processed/oom_all
 base_seed: 9000
-parallel: 2
+parallel: 3
 
 policies:
   none: {artifact: null}
   fixed_plus25: {artifact: null}
   usage_rule: {model: usage_rule, horizon: 30,
                artifact: artifacts/models/oom/policy_usage_rule.joblib}
-  ml_C: {model: xgb, feature_set: C, horizon: 30,
+  # Normalized features (D42): E4 showed they are what transfers to unseen limits.
+  ml_C: {model: xgb, feature_set: C, horizon: 30, normalized: true,
          artifact: artifacts/models/oom/policy_xgb_C.joblib}
-  ml_CP: {model: xgb, feature_set: CP, horizon: 30,
+  ml_CP: {model: xgb, feature_set: CP, horizon: 30, normalized: true,
           artifact: artifacts/models/oom/policy_xgb_CP.joblib}
+  # Post-hoc (D43): same models at a 10 FA/h operating point; the 2 FA/h
+  # thresholds (~0.98) never fired in the smoke test.
+  ml_C_fa10: {model: xgb, feature_set: C, horizon: 30, normalized: true, budget_per_h: 10,
+              artifact: artifacts/models/oom/policy_xgb_C_fa10.joblib}
+  ml_CP_fa10: {model: xgb, feature_set: CP, horizon: 30, normalized: true, budget_per_h: 10,
+               artifact: artifacts/models/oom/policy_xgb_CP_fa10.joblib}
 
 controller_config:
   controller: {interval_s: 1.0, history_samples: 30}
@@ -31,7 +38,7 @@ scenarios:
     memory_limit: 768m
     memory_swap: 768m
     load: {prefill_mib: 230, burst_mib: 580, burst_growth_mib: 0, burst_s: 40,
-           hold_s: 20, idle_s: 30}
+           hold_s: 20, idle_s: 30, start_delay_s: 60}
   # PostgreSQL: sorter ramp capped so peak demand is ~1.2 x limit.
   - app: postgres
     scenario: P3_workmem

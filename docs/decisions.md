@@ -463,3 +463,23 @@ Replication across the 5 grouped partitions — the larger variance source —
 is unchanged. Experiments run as one process per partition
 (`psi-oom-experiment --partitions k`, 2 threads each) and are merged
 (`--merge`) before summarizing.
+
+## D42 — E6 policies use limit-normalized features
+
+Decided after E1-E4 and before any E6 session: the closed loop runs at the
+never-trained 768 MiB limit, and E4 showed that limit-normalized feature
+sets transfer to unseen limits (held-out 768 MiB PR-AUC ~0.74) far better
+than the absolute-MiB sets used in E1 (~0.44). The ML-C and ML-CP policies
+are therefore XGBoost on normalized C / C+P, H = 30 s, fitted on partition 0
+train+val with an out-of-fold threshold at 2 FA/h (overlap rule, D37/D38).
+
+## D43 — Post-hoc E6 policies at a 10 FA/h operating point; Redis warm-up
+
+E6 smoke sessions (not analysed) showed two issues. (1) The R5 transient
+burst began right after prefill, before the controller had 30 samples of
+history; a 60 s read-only warm-up (`start_delay_s`) now precedes it.
+(2) The ML policies' 2 FA/h thresholds (raw score ~0.98) never fired: the
+C+P score rose from 0.1 to 0.93 over the last ~15 s before the OOM but
+stayed below threshold. The pre-registered policies are kept unchanged; two
+post-hoc policies (ml_C_fa10, ml_CP_fa10) use the same models with
+thresholds chosen out-of-fold at 10 FA/h, and are reported as post-hoc.
