@@ -47,6 +47,11 @@ itself is hard:
   ~1 false alarm per run;
 - none catches a swap-off OOM at the primary operating point.
 
+In live closed-loop tests (E6), no warning policy ever acted at the
+pre-registered operating point. At a looser, post-hoc point the ML policies
+prevented Redis transient OOMs, but static +25 % over-provisioning did as
+well with less memory.
+
 Full report: [`docs/final_report.md`](docs/final_report.md).
 
 **What v2 adds on top of v1:**
