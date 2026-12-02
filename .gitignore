@@ -34,3 +34,5 @@ artifacts/metrics/oom/E3_*_test.json
 artifacts/metrics/oom/E4_*_test.json
 !artifacts/metrics/oom/*_summary.json
 artifacts/controller/oom_e6/*/
+artifacts/metrics/oom/sens_*.json
+!artifacts/metrics/oom/sens_*_summary.json

@@ -342,6 +342,30 @@ The ML policies are XGBoost on *normalized* C or C+P, H = 30 s (D42). The
 
 ![E6 trade-off](../artifacts/plots/oom/e6_tradeoff.png)
 
+### 2.6 Robustness (Day 11)
+
+The primary comparison was re-run while changing one evaluation choice at a
+time: XGBoost, C vs C+P, H = 30 s, 5 partitions, seed 0, test split. Results
+are in `artifacts/metrics/oom/sens_*_summary.json`.
+
+| Setting | Recall C → C+P (strict) | Δrecall [95 % CI] | ΔPR-AUC [95 % CI] |
+|---|---|---|---|
+| defaults (merge gap 3 s, min lead 5 s, cooldown 60 s) | 0.250 → 0.182 | −0.068 [−0.156, 0.000] | +0.010 [−0.022, 0.034] |
+| merge gap 1 s | 0.000 → 0.045 | +0.045 [0.000, 0.118] | +0.010 [−0.022, 0.034] |
+| merge gap 10 s | 0.250 → 0.182 | −0.068 [−0.156, 0.000] | +0.010 [−0.022, 0.034] |
+| min lead 2 s | 0.244 → 0.244 | 0.000 [0.000, 0.000] | +0.010 [−0.022, 0.034] |
+| min lead 10 s | 0.227 → 0.159 | −0.068 [−0.159, 0.000] | +0.010 [−0.022, 0.034] |
+| post-event cooldown 30 s (dataset rebuilt) | 0.143 → 0.159 | +0.016 [0.000, 0.056] | +0.018 [−0.012, 0.054] |
+| post-event cooldown 120 s (dataset rebuilt) | 0.243 → 0.135 | **−0.108 [−0.226, −0.025]** | +0.029 [−0.030, 0.087] |
+
+- **The conclusion is unchanged.** No setting shows evidence that PSI
+  improves recall, and one shows PSI hurting.
+- **The strict rule is fragile.** With a 1 s merge gap, alarm episodes
+  fragment and recall collapses for both sets. This is a property of the
+  rule, not of PSI.
+- **Not done:** the single invalid run (an unconfirmed event) stays excluded
+  as pre-registered, and the optional third repeat was not collected.
+
 ## 3. Interpretation
 
 1. **PSI measures memory stall, and most container OOMs on this platform
