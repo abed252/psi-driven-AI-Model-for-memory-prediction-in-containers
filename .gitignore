@@ -22,3 +22,15 @@ artifacts/models/*
 # OS noise
 Thumbs.db
 .DS_Store
+
+# v2: run logs and large per-window result files (published as release
+# archives under artifacts/release/ instead)
+logs/*
+!logs/.gitkeep
+artifacts/metrics/oom/dev/
+artifacts/metrics/oom/*_p[0-9]*_test.json
+artifacts/metrics/oom/E1E2_ablation_horizons_test.json
+artifacts/metrics/oom/E3_*_test.json
+artifacts/metrics/oom/E4_*_test.json
+!artifacts/metrics/oom/*_summary.json
+artifacts/controller/oom_e6/*/

@@ -29,6 +29,11 @@ excessive memory?
   exclude zero in either direction (for example +0.057 at H = 60 s, −0.046
   when generalizing to a 256 MiB limit), which is about the rate expected by
   chance across ~50 secondary comparisons.
+- **Closed loop (E6):** at the pre-registered operating point no warning
+  policy ever intervened; at a post-hoc 10 FA/h point the ML policies
+  prevented Redis transient OOMs (C+P 4/4, C 3/4), but so did a static
+  +25 % over-provision with less memory, and nothing prevented the
+  PostgreSQL sort-ramp OOMs.
 - **The bigger finding is that early OOM warning is hard** for all feature
   sets:
   - at 2 false alarms per hour, the best models catch ~20 % of OOMs ≥ 5 s
@@ -280,8 +285,62 @@ of fold (D39, post-hoc).
 
 ### 2.5 E6 — Closed-loop prevention
 
-*Filled in from `artifacts/metrics/oom/E6_closed_loop.json` — see §2.5 below
-(updated after the 56 live sessions completed).*
+**Setup.** Live sessions at the never-trained 768 MiB limit, swap off:
+
+- two bounded-demand transients:
+  - Redis R5 — a 40 s ramp of 1 MiB values to ~1.05 L after a 60 s
+    warm-up;
+  - PostgreSQL P3 — a ramp of concurrent sorts capped at ~1.2 L;
+- every policy runs on identically seeded containers, 4 repeats;
+- the OOM-risk policy raises `memory.max` by 25 % of the base limit per
+  alarm, within a 1.5× budget, and decays after 30 s without alarm. Every
+  write still passes the unchanged safety gate.
+
+The ML policies are XGBoost on *normalized* C or C+P, H = 30 s (D42). The
+`_fa10` policies use the same models with an out-of-fold threshold at
+10 FA/h. They were added **post hoc** (D43), after a smoke test showed the
+2 FA/h thresholds never fire.
+
+| Scenario | Policy | Sessions with OOM | Extra memory (MiB·s, mean) | Peak limit (MiB) | Client errors | Availability |
+|---|---|---|---|---|---|---|
+| Redis R5 transient | none | 4 / 4 | 0 | 768 | 5 | 0.98 |
+| | fixed +25 % | **0 / 4** | 45,888 | 960 | 0 | 1.00 |
+| | usage rule (2 FA/h) | 4 / 4 | 0 | 768 | 6 | 0.98 |
+| | ML-C (2 FA/h) | 4 / 4 | 0 | 768 | 5 | 0.98 |
+| | ML-C+P (2 FA/h) | 4 / 4 | 0 | 768 | 6 | 0.98 |
+| | ML-C @10 FA/h (post hoc) | 1 / 4 | 44,256 | 1,104 | 2 | 0.99 |
+| | ML-C+P @10 FA/h (post hoc) | **0 / 4** | 57,650 | 1,152 | 0 | 1.00 |
+| PostgreSQL P3 sorts | none | 4 / 4 | 0 | 768 | 10 | 0.97 |
+| | fixed +25 % | 4 / 4 | 57,408 | 960 | 10 | 0.97 |
+| | usage rule / ML-C / ML-C+P (2 FA/h) | 4 / 4 each | 0 | 768 | 8–12 | 0.97 |
+| | ML-C @10 FA/h | 4 / 4 | 27,888 | 960 | 10 | 0.97 |
+| | ML-C+P @10 FA/h | 4 / 4 | 46,128 | 1,152 | 11 | 0.97 |
+
+**Findings:**
+
+1. At the pre-registered operating point (2 FA/h) no warning policy ever
+   intervened, so each behaved exactly like "no intervention". This holds
+   for the usage rule, ML-C and ML-C+P alike. This is the closed-loop face
+   of the E1 result: thresholds strict enough for a low false-alarm rate
+   are too strict to act on these transients.
+2. **Redis transient:**
+   - at 10 FA/h the warning policies do prevent OOMs: C+P in 4/4 sessions,
+     C in 3/4;
+   - with 4 sessions per cell this difference is not distinguishable from
+     chance (Fisher exact p = 1.0);
+   - C+P used 30 % more extra memory than C (and reached the full 1.5×
+     budget);
+   - a static +25 % over-provision also prevented all 4 OOMs, with less
+     extra memory than ML-C+P and no client errors.
+3. **PostgreSQL sort ramp:** no policy prevented the OOM. The sorts' peak
+   demand plus PostgreSQL's per-backend overhead exceeded even the 1.5×
+   budget, and the final sorter arrives faster than a 25 %-per-alarm boost
+   with a 2 s write interval can follow.
+4. **H4 (C+P prevents more OOMs per MiB·s than C) is not supported.** In
+   these transients a predictive controller offered no advantage over
+   static over-provisioning.
+
+![E6 trade-off](../artifacts/plots/oom/e6_tradeoff.png)
 
 ## 3. Interpretation
 

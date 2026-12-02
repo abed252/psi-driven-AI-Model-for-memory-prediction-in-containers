@@ -21,8 +21,11 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-MERGE_GAP_S = 3.0
-MIN_LEAD_S = 5.0
+import os
+
+# Sensitivity analyses override these through the environment (Day 11).
+MERGE_GAP_S = float(os.environ.get("PSI_MERGE_GAP_S", "3.0"))
+MIN_LEAD_S = float(os.environ.get("PSI_MIN_LEAD_S", "5.0"))
 FA_BUDGET_PER_H = 2.0
 
 

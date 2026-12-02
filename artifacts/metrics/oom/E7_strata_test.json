@@ -1,0 +1,666 @@
+{
+  "experiment": "E7_strata",
+  "source": "E1E2_ablation_horizons_test.json",
+  "rows": [
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "swap",
+      "value": "swap=off",
+      "events": 96,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 31
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "swap",
+      "value": "swap=on",
+      "events": 36,
+      "recall_C": 0.7222222222222222,
+      "recall_CP": 0.6388888888888888,
+      "fa_per_h_C": 0.7280228113814233,
+      "fa_per_h_CP": 1.1648364982102775,
+      "delta_recall": -0.08333333333333333,
+      "delta_recall_ci": [
+        -0.16666666666666666,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        -0.2153525441030191,
+        1.3131453712849057
+      ],
+      "n_runs": 44
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "postgres:P1_steady",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 8
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "postgres:P2_cache_thrash",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 8
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "postgres:P3_workmem",
+      "events": 12,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 10
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "postgres:P4_conn_ramp",
+      "events": 36,
+      "recall_C": 0.5555555555555556,
+      "recall_CP": 0.5,
+      "fa_per_h_C": 5.850804485616774,
+      "fa_per_h_CP": 4.680643588493419,
+      "delta_recall": -0.05555555555555555,
+      "delta_recall_ci": [
+        -0.1111111111111111,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        -2.3369036027263874,
+        0.0
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "postgres:P5_index",
+      "events": 30,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 7
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "redis:R1_steady",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "redis:R2_evict",
+      "events": 12,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 4.393305439330545,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        9.189158065083124
+      ],
+      "n_runs": 10
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "redis:R3_fork_cow",
+      "events": 6,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "redis:R4_growth",
+      "events": 30,
+      "recall_C": 0.2,
+      "recall_CP": 0.16666666666666666,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.7561436672967865,
+      "delta_recall": -0.03333333333333333,
+      "delta_recall_ci": [
+        -0.1111111111111111,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        2.2863377957087834
+      ],
+      "n_runs": 8
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "mechanism",
+      "value": "redis:R5_burst",
+      "events": 6,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "run_class",
+      "value": "class=normal",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 18
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "run_class",
+      "value": "class=oom",
+      "events": 132,
+      "recall_C": 0.19696969696969696,
+      "recall_CP": 0.17424242424242425,
+      "fa_per_h_C": 2.163331530557057,
+      "fa_per_h_CP": 1.946998377501351,
+      "delta_recall": -0.022727272727272728,
+      "delta_recall_ci": [
+        -0.053055896805896806,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        -0.8979661722058017,
+        0.49060944140519336
+      ],
+      "n_runs": 29
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "strict",
+      "stratum": "run_class",
+      "value": "class=pressure",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.7863695937090437,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        2.059715926042376
+      ],
+      "n_runs": 28
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "swap",
+      "value": "swap=off",
+      "events": 96,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 31
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "swap",
+      "value": "swap=on",
+      "events": 36,
+      "recall_C": 0.7222222222222222,
+      "recall_CP": 0.6388888888888888,
+      "fa_per_h_C": 0.9464296547958504,
+      "fa_per_h_CP": 1.1648364982102775,
+      "delta_recall": -0.08333333333333333,
+      "delta_recall_ci": [
+        -0.16666666666666666,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        -0.5133938953137526,
+        1.0972631289607762
+      ],
+      "n_runs": 44
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "postgres:P1_steady",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 8
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "postgres:P2_cache_thrash",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 8
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "postgres:P3_workmem",
+      "events": 12,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 10
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "postgres:P4_conn_ramp",
+      "events": 36,
+      "recall_C": 0.5555555555555556,
+      "recall_CP": 0.5,
+      "fa_per_h_C": 7.606045831301806,
+      "fa_per_h_CP": 4.680643588493419,
+      "delta_recall": -0.05555555555555555,
+      "delta_recall_ci": [
+        -0.1111111111111111,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        -4.13159908186687,
+        -1.6053511705685615
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "postgres:P5_index",
+      "events": 30,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 7
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "redis:R1_steady",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "redis:R2_evict",
+      "events": 12,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 4.393305439330545,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        9.189158065083124
+      ],
+      "n_runs": 10
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "redis:R3_fork_cow",
+      "events": 6,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "redis:R4_growth",
+      "events": 30,
+      "recall_C": 0.2,
+      "recall_CP": 0.16666666666666666,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.7561436672967865,
+      "delta_recall": -0.03333333333333333,
+      "delta_recall_ci": [
+        -0.1111111111111111,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        2.2863377957087834
+      ],
+      "n_runs": 8
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "mechanism",
+      "value": "redis:R5_burst",
+      "events": 6,
+      "recall_C": 0.0,
+      "recall_CP": 0.0,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": 0.0,
+      "delta_recall_ci": [
+        0.0,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 6
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "run_class",
+      "value": "class=normal",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.0,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        0.0
+      ],
+      "n_runs": 18
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "run_class",
+      "value": "class=oom",
+      "events": 132,
+      "recall_C": 0.19696969696969696,
+      "recall_CP": 0.17424242424242425,
+      "fa_per_h_C": 2.812330989724174,
+      "fa_per_h_CP": 1.946998377501351,
+      "delta_recall": -0.022727272727272728,
+      "delta_recall_ci": [
+        -0.053055896805896806,
+        0.0
+      ],
+      "delta_fa_per_h_ci": [
+        -1.827944808210798,
+        0.2533842664083936
+      ],
+      "n_runs": 29
+    },
+    {
+      "model": "xgb",
+      "horizon": 30,
+      "rule": "overlap",
+      "stratum": "run_class",
+      "value": "class=pressure",
+      "events": 0,
+      "recall_C": NaN,
+      "recall_CP": NaN,
+      "fa_per_h_C": 0.0,
+      "fa_per_h_CP": 0.7863695937090437,
+      "delta_recall": NaN,
+      "delta_recall_ci": [
+        NaN,
+        NaN
+      ],
+      "delta_fa_per_h_ci": [
+        0.0,
+        2.059715926042376
+      ],
+      "n_runs": 28
+    }
+  ]
+}
