@@ -415,6 +415,7 @@
       <!-- ================= BIG PICTURE ================= -->
       <section id="big-picture">
         <div class="hero-block">
+          <p class="lede" style="border-left:4px solid #d62728;padding-left:12px;"><strong>v2 update (2026-12-02):</strong> this page describes v1. The project continued as a pre-registered study of early <em>OOM-kill</em> prediction with Redis and PostgreSQL (140 runs, 140 confirmed OOM kills). Result: adding PSI to strong conventional cgroup metrics did not improve early warning (primary Δrecall −0.023 [−0.052, 0.000]); the v1 closed-loop "PSI is safer" claim is retracted (its PSI input was zero). See <code>docs/final_report.md</code>.</p>
           <h1 style="font-size:34px;">What this project actually is, and what it found</h1>
           <p class="lede">A container's memory usage number is ambiguous: 90% full could be a harmless disk cache or a leak seconds from being killed. This project tests whether a Linux kernel signal called <strong>PSI</strong> can tell the difference — both for <em>predicting</em> future memory demand, and for <em>controlling</em> a container's memory limit live.</p>
         </div>

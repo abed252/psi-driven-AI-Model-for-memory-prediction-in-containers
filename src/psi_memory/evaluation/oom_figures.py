@@ -54,7 +54,8 @@ def detection_curves(report: dict, out: Path, models=("xgb", "gru", "lr", "rf"),
                              if np.isfinite(p["fa_per_h"]) and np.isfinite(p["recall"]))
                 if len(pts) >= 2:
                     fa, rec = zip(*pts)
-                    ax.plot(fa, rec, style, color="black", alpha=0.6, label=rule)
+                    ax.plot(fa, np.maximum.accumulate(rec), style, color="black", alpha=0.6,
+                            label=rule)
         ax.axvline(2.0, color="gray", lw=0.8)
         ax.set_xlim(0, 20)
         ax.set_ylim(0, 1.02)
@@ -136,14 +137,16 @@ def reliability_diagram(report: dict, out: Path, model: str = "xgb") -> None:
     plt.close(fig)
 
 
-def delta_forest(summaries: list[dict], out: Path, model: str = "xgb", horizon: int = 30) -> None:
+def delta_forest(summaries: list[dict], out: Path, model: str = "xgb", horizon: int = 30,
+                 rules=("strict", "overlap@10/h"), scopes=("all",)) -> None:
     """Delta-recall (CP - C) with 95 % CIs across experiments/scopes."""
     plt = _plt()
     items = []
     for summary in summaries:
         for comp in summary["comparisons"]:
-            if comp["model"] == model and comp["horizon"] == horizon:
-                items.append((f"{summary['experiment']} [{comp['scope']}]",
+            if (comp["model"] == model and comp["horizon"] == horizon
+                    and comp["rule"] in rules and comp["scope"] in scopes):
+                items.append((f"{summary['experiment']} [{comp['scope']}, {comp['rule']}]",
                               comp["delta_recall"], comp["delta_recall_ci"]))
     if not items:
         return

@@ -18,7 +18,7 @@ safer on the bursty scenario, but its live PSI input was 0.00 for every
 step of those sessions, so the difference reflects two different model fits
 (one seed, one session per cell), not PSI information. The "3,186 limit
 collisions" are `memory.events:max` reclaim events, not OOMs; one OOM kill
-occurred in 22 sessions. Full analysis: [`docs/final_report.md`](docs/final_report.md).
+occurred in 22 sessions. v1 analysis: [`docs/final_report_v1.md`](docs/final_report_v1.md).
 
 **Current direction (v2): OOM prediction.** The project is pivoting to
 *does PSI improve early prediction and prevention of container OOM events in
@@ -35,6 +35,19 @@ memory? Protocol fixed before data collection:
 [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md); design and audit:
 [`docs/OOM_TRANSITION_REPORT.md`](docs/OOM_TRANSITION_REPORT.md); results:
 [`docs/final_report.md`](docs/final_report.md).
+
+**Result (140 runs, 140 confirmed OOM kills, test split):** adding PSI to
+strong conventional cgroup metrics does **not** improve early OOM warning.
+The pre-registered endpoint (XGBoost, H = 30 s, recall at ≤ 2 false
+alarms/h) changes by −0.023 [95 % CI −0.052, 0.000], "no evidence of
+benefit", and the picture is the same across models, horizons, swap
+settings, memory mechanisms, unseen limits and applications. Early warning
+itself is hard:
+- the best models catch ~20 % of OOMs ≥ 5 s ahead at 2 FA/h, and ~75 % at
+  ~1 false alarm per run;
+- none catches a swap-off OOM at the primary operating point.
+
+Full report: [`docs/final_report.md`](docs/final_report.md).
 
 **What v2 adds on top of v1:**
 - real applications (Redis 7.4, PostgreSQL 16) driven by seeded load
